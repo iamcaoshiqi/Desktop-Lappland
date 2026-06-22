@@ -1,0 +1,57 @@
+{
+  "name": "desktop-lappland",
+  "version": "0.1.0",
+  "description": "Desktop operator pet prototype for Lappland.",
+  "author": "caoshiqi",
+  "main": "src/main.js",
+  "scripts": {
+    "dev": "electron .",
+    "start": "electron .",
+    "dist": "electron-builder --mac dmg",
+    "dist:win": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "com.caoshiqi.desktoplappland",
+    "productName": "Desktop Lappland",
+    "afterPack": "./scripts/after-pack-clean-macos.js",
+    "asarUnpack": [
+      "资源/**/*"
+    ],
+    "files": [
+      "src/**/*",
+      "资源/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "forceCodeSigning": true,
+      "artifactName": "Desktop-Lappland-beta-9.5.${ext}",
+      "target": [
+        "dmg"
+      ],
+      "identity": "Ruizhi Cao (HB5RGH3NMR)",
+      "bundleVersion": "0.1.14",
+      "bundleShortVersion": "0.1.14",
+      "notarize": true,
+      "signIgnore": [
+        ".*/Contents/Resources/app\\.asar$",
+        ".*/Contents/Resources/app\\.asar\\.unpacked/.*",
+        ".*/Contents/Resources/.*\\.lproj/.*\\.pak$",
+        ".*/Contents/Frameworks/Electron Framework\\.framework/.*\\.lproj/.*\\.pak$",
+        ".*/Contents/Frameworks/Electron Framework\\.framework/.*\\.pak$",
+        ".*/Contents/Resources/.*\\.(png|ico|icns|webm)$"
+      ],
+      "category": "public.app-category.entertainment"
+    },
+    "win": {
+      "artifactName": "Desktop-Lappland-Beta-9.${ext}",
+      "target": [
+        "nsis"
+      ],
+      "icon": "资源/App icon.ico"
+    }
+  },
+  "devDependencies": {
+    "electron": "^42.3.3",
+    "electron-builder": "^26.15.3"
+  }
+}

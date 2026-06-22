@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desktop Lappland</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar">
+        <nav class="nav-list" aria-label="主导航">
+          <button class="nav-item active" data-view="operator" type="button"><span>选择干员/时装</span></button>
+          <button class="nav-item" data-view="reminders" type="button"><span>提醒</span></button>
+          <button class="nav-item" data-view="settings" type="button"><span>设置</span></button>
+        </nav>
+      </aside>
+
+      <section class="content">
+        <section class="view view-active" id="operator-view">
+          <section class="operator-list-page" id="operator-list-page">
+            <header class="view-header">
+              <div>
+                <h1>全部干员</h1>
+              </div>
+              <div class="list-tools">
+                <label class="search-field">
+                  <input id="operator-search" type="search" aria-label="搜索干员">
+                </label>
+                <div class="view-toggle" aria-label="列表样式">
+                  <button class="icon-button active" id="large-list-mode" type="button" title="大图列表">大图</button>
+                  <button class="icon-button" id="avatar-list-mode" type="button" title="头像列表">头像</button>
+                </div>
+              </div>
+            </header>
+
+            <div class="category-tabs" id="category-tabs" aria-label="干员类别筛选"></div>
+            <div class="operator-grid large-mode" id="operator-grid"></div>
+          </section>
+
+          <section class="operator-detail-page" id="operator-detail-page" hidden>
+            <button class="back-button" id="back-to-list" type="button" aria-label="上一页"></button>
+            <header class="hero-panel" id="operator-banner"></header>
+
+            <section class="workspace-grid">
+              <section class="preview-panel" aria-labelledby="preview-title">
+                <h2 id="preview-title">效果预览</h2>
+                <div class="preview-stage">
+                  <video id="preview-video" autoplay muted playsinline></video>
+                </div>
+                <p class="source" id="operator-source"></p>
+              </section>
+
+              <section class="asset-panel" aria-labelledby="asset-title">
+                <h2 id="asset-title">干员动作</h2>
+                <div class="asset-list" id="asset-list"></div>
+                <button class="primary-action" id="select-action" type="button">选择</button>
+              </section>
+            </section>
+          </section>
+        </section>
+
+        <section class="view" id="reminders-view">
+          <header class="view-header">
+            <div>
+              <h1>提醒</h1>
+            </div>
+            <div class="reminder-actions">
+              <button class="edit-button" id="edit-reminders" type="button">编辑</button>
+              <button class="delete-reminders" id="delete-reminders" type="button" hidden>删除</button>
+              <button class="add-button" id="add-reminder" type="button" aria-label="添加提醒">+</button>
+            </div>
+          </header>
+
+          <div class="reminder-list" id="reminder-list"></div>
+        </section>
+
+        <section class="view" id="settings-view">
+          <header class="view-header">
+            <div>
+              <h1>设置</h1>
+            </div>
+          </header>
+
+          <section class="settings-stack">
+            <h2 class="settings-label">用户标识</h2>
+            <section class="settings-section">
+              <span>User ID</span>
+              <p class="user-id">23468</p>
+            </section>
+
+            <h2 class="settings-label">外观设置</h2>
+            <section class="settings-section">
+              <span>App Icon</span>
+              <div class="icon-choices">
+                <button class="app-icon-choice selected" type="button" aria-label="经典图标"><span>经典</span></button>
+                <button class="app-icon-choice" type="button" aria-label="经典图标"><span>经典</span></button>
+                <button class="app-icon-choice" type="button" aria-label="经典图标"><span>经典</span></button>
+                <button class="app-icon-choice" type="button" aria-label="经典图标"><span>经典</span></button>
+              </div>
+            </section>
+
+            <h2 class="settings-label">提醒</h2>
+            <section class="settings-section setting-line">
+              <span>隐藏到期提醒</span>
+              <label class="toggle">
+                <input id="hide-expired-toggle" type="checkbox">
+                <span></span>
+              </label>
+            </section>
+
+            <h2 class="settings-label">联系开发者</h2>
+            <section class="settings-section">
+              <div class="contact-list">
+                <a id="xiaohongshu-link" href="#">@iamcaoshiqi</a>
+                <a href="mailto:caoruizhi17@gmail.com">caoruizhi17@gmail.com</a>
+                <a id="github-link" href="#">@iamcaoshiqi</a>
+              </div>
+            </section>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <div class="modal-backdrop" id="reminder-modal" hidden>
+      <form class="reminder-form" id="reminder-form">
+        <span class="sheet-grabber" aria-hidden="true"></span>
+        <div class="sheet-header">
+          <button class="sheet-close" id="close-reminder" type="button" aria-label="关闭">×</button>
+          <h2>提醒详情</h2>
+        </div>
+        <div class="sheet-row">
+          <span>提醒时间</span>
+          <div class="date-time-fields">
+            <input id="reminder-date" type="hidden">
+            <input id="reminder-hour" type="hidden">
+            <input id="reminder-minute" type="hidden">
+            <button class="date-time-trigger" id="date-trigger" type="button" aria-expanded="false">
+              <span>日期</span>
+              <strong id="selected-date-label"></strong>
+            </button>
+            <button class="date-time-trigger" id="time-trigger" type="button" aria-expanded="false">
+              <span>时间</span>
+              <strong id="selected-time-label"></strong>
+            </button>
+            <section class="date-popover" id="date-popover" hidden>
+              <header class="popover-header">
+                <button id="prev-month" type="button" aria-label="上个月"></button>
+                <strong id="calendar-month"></strong>
+                <button id="next-month" type="button" aria-label="下个月"></button>
+              </header>
+              <div class="weekday-row" aria-hidden="true">
+                <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+              </div>
+              <div class="calendar-grid" id="calendar-grid"></div>
+            </section>
+            <section class="time-popover" id="time-popover" hidden>
+              <div class="time-column" id="hour-list" aria-label="小时"></div>
+              <div class="time-column" id="minute-list" aria-label="分钟"></div>
+            </section>
+          </div>
+        </div>
+        <label class="sheet-row">
+          <span>是否每日</span>
+          <span class="toggle">
+            <input id="reminder-daily" type="checkbox">
+            <span></span>
+          </span>
+        </label>
+        <label class="sheet-row content-row">
+          <span>提醒内容</span>
+          <input id="reminder-content" type="text" maxlength="40" placeholder="请输入提醒内容文本">
+        </label>
+        <button class="primary-action inline-action" type="submit">添加</button>
+      </form>
+    </div>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("desktopPet", {
+  getOperators: () => ipcRenderer.invoke("operators:get"),
+  showPet: (selection) => ipcRenderer.invoke("pet:show", selection),
+  showReminder: (reminder) => ipcRenderer.invoke("reminder:show", reminder),
+  setPetSelection: (selection) => ipcRenderer.send("pet:set-selection", selection),
+  setPetAlwaysOnTop: (enabled) => ipcRenderer.send("pet:set-always-on-top", enabled),
+  setPetMouseIgnored: (ignored) => ipcRenderer.send("pet:set-ignore-mouse-events", ignored),
+  openManager: () => ipcRenderer.send("manager:open-current"),
+  startPetDrag: (point) => ipcRenderer.send("pet:drag-start", point),
+  dragPetTo: (point, petBodyBounds) => ipcRenderer.send("pet:drag-to", point, petBodyBounds),
+  endPetDrag: (petBodyBounds) => ipcRenderer.send("pet:drag-end", petBodyBounds),
+  keepPetVisible: (petBodyBounds) => ipcRenderer.send("pet:keep-visible", petBodyBounds),
+  showPetMenu: (petBodyBounds) => ipcRenderer.invoke("pet:show-menu", petBodyBounds),
+  hidePetMenu: () => ipcRenderer.send("pet:hide-menu"),
+  onPetSelection: (callback) => {
+    const listener = (_event, selection) => callback(selection);
+    ipcRenderer.on("pet:selection", listener);
+    return () => ipcRenderer.removeListener("pet:selection", listener);
+  },
+  onOpenOperatorDetail: (callback) => {
+    const listener = (_event, selection) => callback(selection);
+    ipcRenderer.on("manager:open-operator-detail", listener);
+    return () => ipcRenderer.removeListener("manager:open-operator-detail", listener);
+  },
+  onReminder: (callback) => {
+    const listener = (_event, reminder) => callback(reminder);
+    ipcRenderer.on("pet:reminder", listener);
+    return () => ipcRenderer.removeListener("pet:reminder", listener);
+  }
+});
