@@ -24,13 +24,13 @@
     ],
     "mac": {
       "forceCodeSigning": true,
-      "artifactName": "Desktop-Lappland-beta-9.5.${ext}",
+      "artifactName": "Desktop-Lappland-beta-9.6.${ext}",
       "target": [
         "dmg"
       ],
       "identity": "Ruizhi Cao (HB5RGH3NMR)",
-      "bundleVersion": "0.1.14",
-      "bundleShortVersion": "0.1.14",
+      "bundleVersion": "0.1.15",
+      "bundleShortVersion": "0.1.15",
       "notarize": true,
       "signIgnore": [
         ".*/Contents/Resources/app\\.asar$",

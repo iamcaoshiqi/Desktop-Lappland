@@ -39,7 +39,6 @@ function playSelection(operatorId, actionId) {
   petVideo.src = action.src;
   petVideo.loop = action.playback === "Loop";
   petVideo.play().catch(() => {});
-  requestAnimationFrame(() => window.desktopPet.keepPetVisible(getPetBodyBounds()));
 }
 
 function setMouseIgnored(ignored) {
@@ -188,10 +187,6 @@ petVideo.addEventListener("ended", () => {
   if (currentActionId !== "relax") {
     playSelection(currentOperatorId, "relax");
   }
-});
-
-petVideo.addEventListener("loadeddata", () => {
-  window.desktopPet.keepPetVisible(getPetBodyBounds());
 });
 
 window.desktopPet.getOperators().then((data) => {
