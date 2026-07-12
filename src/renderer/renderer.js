@@ -178,11 +178,6 @@ function renderOperatorGrid() {
     card.addEventListener("click", () => showOperatorDetail(operator.id, "relax"));
     operatorGrid.append(card);
   });
-
-  const divider = document.createElement("p");
-  divider.className = "more-divider";
-  divider.textContent = "更多干员 敬请期待";
-  operatorGrid.append(divider);
 }
 
 function setListMode(mode) {
