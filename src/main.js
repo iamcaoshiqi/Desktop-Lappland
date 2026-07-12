@@ -182,6 +182,22 @@ const operators = [
     largeFile: path.join("UI", "大图", "大图样式-维什戴尔.png"),
     bannerFile: path.join("UI", "详情", "详情-维什戴尔.png"),
     actions: getOperatorActions("维什戴尔-默认-基建", { interact: "4.30S" })
+  },
+  {
+    id: "ulpianus",
+    name: "乌尔比安",
+    subtitle: "Ulpianus",
+    avatarTitle: "乌尔比安",
+    avatarSubtitle: "",
+    category: "近卫",
+    source: "Resources from PRTS.WIKI",
+    theme: "#002561",
+    themeSoft: "rgba(0, 37, 97, 0.14)",
+    assetDir: getResourceDir("Ulpianus"),
+    portraitFile: path.join("UI", "头像", "头像-乌尔比安.png"),
+    largeFile: path.join("UI", "大图", "大图样式-乌尔比安.png"),
+    bannerFile: path.join("UI", "详情", "详情-乌尔比安.png"),
+    actions: getOperatorActions("乌尔比安-默认-基建")
   }
 ];
 
