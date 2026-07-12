@@ -19,6 +19,7 @@ body {
   margin: 0;
   min-width: 1000px;
   min-height: 740px;
+  overflow: hidden;
   background: #ffffff;
 }
 
@@ -117,6 +118,11 @@ button {
 
 .operator-list-page .view-header {
   padding-left: 20px;
+}
+
+.operator-list-page {
+  height: 100%;
+  overflow: hidden;
 }
 
 .list-tools {
@@ -230,8 +236,11 @@ button {
 }
 
 .operator-grid {
+  height: calc(100% - 88px);
   min-height: 480px;
+  align-content: start;
   padding-bottom: 70px;
+  overflow-y: auto;
 }
 
 .operator-grid.avatar-mode {
@@ -239,6 +248,7 @@ button {
   grid-template-columns: repeat(5, 105px);
   align-items: start;
   gap: 25px 39px;
+  padding-top: 4px;
   padding-left: 20px;
 }
 
@@ -270,12 +280,10 @@ button {
   height: 105px;
   border-radius: 50%;
   object-fit: cover;
-  filter: grayscale(1);
 }
 
 .avatar-mode .operator-card:hover img:not(.hover-art) {
   box-shadow: 0 0 0 4px #008cff;
-  filter: none;
 }
 
 .avatar-mode .operator-card .hover-art {
@@ -337,26 +345,6 @@ button {
 
 .avatar-mode .operator-card:hover .operator-title {
   color: #008cff;
-}
-
-.more-divider {
-  position: absolute;
-  left: 220px;
-  right: 86px;
-  bottom: 82px;
-  display: flex;
-  align-items: center;
-  gap: 26px;
-  color: #d2d2d2;
-  font-size: 11px;
-}
-
-.more-divider::before,
-.more-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: #d8d8d8;
 }
 
 .back-button {
