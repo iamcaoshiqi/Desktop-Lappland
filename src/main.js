@@ -198,6 +198,22 @@ const operators = [
     largeFile: path.join("UI", "大图", "大图样式-乌尔比安.png"),
     bannerFile: path.join("UI", "详情", "详情-乌尔比安.png"),
     actions: getOperatorActions("乌尔比安-默认-基建")
+  },
+  {
+    id: "zuo-le",
+    name: "左乐",
+    subtitle: "Zuo Le",
+    avatarTitle: "左乐",
+    avatarSubtitle: "",
+    category: "近卫",
+    source: "Resources from PRTS.WIKI",
+    theme: "#FF4141",
+    themeSoft: "rgba(255, 65, 65, 0.14)",
+    assetDir: getResourceDir("Zuo Le"),
+    portraitFile: path.join("UI", "头像", "头像-左乐.png"),
+    largeFile: path.join("UI", "大图", "大图样式-左乐.png"),
+    bannerFile: path.join("UI", "详情", "详情-左乐.png"),
+    actions: getOperatorActions("左乐-默认-基建", { interact: "2.81S" })
   }
 ];
 
