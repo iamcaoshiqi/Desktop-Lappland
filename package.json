@@ -43,7 +43,7 @@
       "category": "public.app-category.entertainment"
     },
     "win": {
-      "artifactName": "Desktop-Lappland-Beta-9.${ext}",
+      "artifactName": "Desktop-Lappland-beta-10.${ext}",
       "target": [
         "nsis"
       ],
