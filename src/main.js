@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, Menu, Tray } = require("electron");
+const { app, BrowserWindow, ipcMain, screen, Menu, Tray, nativeTheme } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -223,7 +223,39 @@ let petMenuWindow;
 let tray;
 let selectedOperatorId = operators[0].id;
 let selectedActionId = "relax";
-let petAlwaysOnTop = true;
+const preferencesPath = path.join(app.getPath("userData"), "appearance.json");
+let hasSavedPreferences = false;
+let appPreferences = { appearance: "system", petAlwaysOnTop: true };
+try {
+  const saved = JSON.parse(fs.readFileSync(preferencesPath, "utf8"));
+  hasSavedPreferences = true;
+  if (["system", "light", "dark"].includes(saved.appearance)) appPreferences.appearance = saved.appearance;
+  if (typeof saved.petAlwaysOnTop === "boolean") appPreferences.petAlwaysOnTop = saved.petAlwaysOnTop;
+} catch { /* First launch or unreadable preferences: use defaults. */ }
+nativeTheme.themeSource = appPreferences.appearance;
+let petAlwaysOnTop = appPreferences.petAlwaysOnTop;
+function preferencesSnapshot() {
+  return { ...appPreferences, hasSavedPreferences, resolvedAppearance: nativeTheme.shouldUseDarkColors ? "dark" : "light" };
+}
+function broadcastPreferences() {
+  for (const win of BrowserWindow.getAllWindows()) win.webContents.send("app:preferences", preferencesSnapshot());
+}
+function saveAppPreferences(update) {
+  const next = { ...appPreferences };
+  if (["system", "light", "dark"].includes(update?.appearance)) next.appearance = update.appearance;
+  if (typeof update?.petAlwaysOnTop === "boolean") next.petAlwaysOnTop = update.petAlwaysOnTop;
+  fs.mkdirSync(path.dirname(preferencesPath), { recursive: true });
+  fs.writeFileSync(preferencesPath + ".tmp", JSON.stringify(next));
+  fs.renameSync(preferencesPath + ".tmp", preferencesPath);
+  appPreferences = next;
+  hasSavedPreferences = true;
+  nativeTheme.themeSource = next.appearance;
+  petAlwaysOnTop = next.petAlwaysOnTop;
+  applyPetAlwaysOnTop();
+  broadcastPreferences();
+  return preferencesSnapshot();
+}
+nativeTheme.on("updated", broadcastPreferences);
 let petDragOffset = null;
 let petDragTimer = null;
 let isQuitting = false;
@@ -522,7 +554,7 @@ function createManagerWindow() {
     height: 740,
     minWidth: 1020,
     minHeight: 740,
-    title: "Desktop Lappland",
+    title: "Lappy",
     backgroundColor: "#f4f4f4",
     ...(isWindows ? { icon: getAppIconPath() } : {}),
     webPreferences: {
@@ -588,7 +620,7 @@ function createWindowsTray() {
   }
 
   tray = new Tray(getAppIconPath());
-  tray.setToolTip("Desktop Lappland");
+  tray.setToolTip("Lappy");
   tray.setContextMenu(Menu.buildFromTemplate([
     {
       label: "打开主面板",
@@ -676,6 +708,14 @@ app.on("window-all-closed", () => {
   }
 });
 
+ipcMain.handle("app:get-preferences", () => preferencesSnapshot());
+ipcMain.handle("app:set-preferences", (_event, update) => saveAppPreferences(update));
+ipcMain.on("manager:open-reminders", () => {
+  showManagerWindow();
+  const send = () => managerWindow.webContents.send("manager:open-reminders");
+  if (managerWindow.webContents.isLoading()) managerWindow.webContents.once("did-finish-load", send);
+  else send();
+});
 ipcMain.handle("operators:get", () => ({
   operators: operators.map(withAssetUrls),
   assets: {
@@ -693,7 +733,7 @@ ipcMain.handle("pet:show", (_event, selection) => {
 });
 ipcMain.handle("reminder:show", (_event, reminder) => {
   createPetWindow(reminder.operatorId || selectedOperatorId, reminder.actionId || selectedActionId);
-  const payload = { content: reminder.content || "" };
+  const payload = { content: reminder.content || "", time: reminder.time || "" };
   if (petWindow.webContents.isLoading()) {
     petWindow.webContents.once("did-finish-load", () => sendPetReminder(payload));
     return;
@@ -763,8 +803,8 @@ ipcMain.on("pet:drag-end", (_event, petBodyBounds) => {
   petDragOffset = null;
 });
 ipcMain.on("pet:set-always-on-top", (_event, enabled) => {
-  petAlwaysOnTop = Boolean(enabled);
-  applyPetAlwaysOnTop();
+  try { saveAppPreferences({ petAlwaysOnTop: Boolean(enabled) }); }
+  catch (error) { writeLog("preferences:save-error", error.message); }
 });
 ipcMain.on("pet:set-ignore-mouse-events", (_event, ignored) => {
   if (petWindow && !petWindow.isDestroyed()) {

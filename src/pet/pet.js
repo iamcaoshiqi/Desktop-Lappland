@@ -205,14 +205,10 @@ window.desktopPet.onPetSelection((selection) => {
 });
 
 window.desktopPet.onReminder((reminder) => {
-  reminderBubble.textContent = reminder.content;
-  reminderBubble.classList.add("single-line");
+  document.querySelector("#bubble-content").textContent = reminder.content;
+  document.querySelector("#bubble-time").textContent = `${reminder.time || "现在"} · 今日提醒`;
   reminderBubble.hidden = false;
-  requestAnimationFrame(() => {
-    if (reminderBubble.scrollHeight > 64) {
-      reminderBubble.classList.remove("single-line");
-    }
-  });
+  setMouseIgnored(false);
   clearTimeout(reminderTimer);
   reminderTimer = setTimeout(() => {
     reminderBubble.hidden = true;
@@ -294,3 +290,6 @@ window.addEventListener("mouseup", (event) => {
 window.addEventListener("mouseleave", () => {
   setMouseIgnored(true);
 });
+
+document.querySelector('#bubble-open').addEventListener('click', () => { window.desktopPet.openReminders(); reminderBubble.hidden = true; });
+document.querySelector('#bubble-close').addEventListener('click', () => { reminderBubble.hidden = true; clearTimeout(reminderTimer); });

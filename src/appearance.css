@@ -1,0 +1,17 @@
+:root {
+  --wb-bg: #f7f1e8; --wb-text: #343435; --wb-muted: #756e64;
+  --wb-surface: #fcf9f5; --wb-glass: rgba(255,255,255,.72);
+  --wb-border: rgba(177,155,130,.22); --wb-accent: #ad7b29;
+  --wb-selected: #f2e5cd; --wb-primary: #343435; --wb-on-primary: #fff;
+  --wb-shadow: 0 12px 30px rgba(107,89,66,.09);
+  color-scheme: light;
+}
+:root[data-appearance="dark"] {
+  --wb-bg: #101b2c; --wb-text: #edf3fc; --wb-muted: #b0bdce;
+  --wb-surface: #1d2d43; --wb-glass: rgba(28,43,64,.87);
+  --wb-border: rgba(165,202,232,.22); --wb-accent: #83d5ee;
+  --wb-selected: #24465a; --wb-primary: #d9ebf5; --wb-on-primary: #172a3b;
+  color-scheme: dark;
+}
+:root { --wb-field:rgba(244,238,229,.65);--wb-success:#39755b;--wb-error:#ac4746; }
+:root[data-appearance="dark"] { --wb-field:rgba(44,64,86,.75);--wb-success:#83d4b0;--wb-error:#f4a3a7; }

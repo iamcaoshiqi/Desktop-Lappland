@@ -27,31 +27,13 @@ body {
 }
 
 .reminder-bubble {
-  position: absolute;
-  left: calc(86px + 31%);
-  top: 196px;
-  z-index: 2;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: 344px;
-  min-height: 60px;
-  padding: 18px 36px;
-  border-radius: 15px;
-  background: rgba(0, 0, 0, 0.75);
-  color: #f7f7f7;
-  font-size: 20px;
-  line-height: 1.35;
-  text-align: center;
-  transform: translateX(-50%);
-  overflow-wrap: anywhere;
+  position:absolute;left:calc(86px + 31%);top:196px;z-index:2;box-sizing:border-box;
+  width:320px;max-height:280px;overflow:auto;padding:22px 26px;transform:translateX(-50%);
+  border:1px solid var(--wb-border);border-radius:16px;background:var(--wb-surface);color:var(--wb-text);
+  box-shadow:var(--wb-shadow);font-size:15px;line-height:1.6;overflow-wrap:anywhere;
 }
-
-.reminder-bubble.single-line {
-  min-height: 46px;
-  padding-top: 9px;
-  padding-bottom: 9px;
-}
-
-.reminder-bubble[hidden] {
-  display: none;
-}
+.reminder-bubble p { color:var(--wb-muted);font-size:12px;margin:10px 0; }
+.reminder-bubble button { font:inherit;font-size:12px;border:1px solid var(--wb-border);border-radius:8px;padding:7px 12px;background:var(--wb-glass);color:var(--wb-text);cursor:pointer; }
+.reminder-bubble button+button { border-color:transparent;background:transparent;color:var(--wb-muted);margin-left:8px; }
+.reminder-bubble button:focus-visible { outline:2px solid var(--wb-accent); }
+.reminder-bubble[hidden] { display:none; }

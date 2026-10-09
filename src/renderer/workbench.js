@@ -1,0 +1,233 @@
+const appearanceQuery = matchMedia('(prefers-color-scheme: dark)');
+const appearanceKey = 'desktop-lappland:appearance';
+let appearance = localStorage.getItem(appearanceKey) || 'system';
+const homeOperatorId = 'lappland';
+let feedbackTimeout;
+const focusSaved = loadJson('desktop-lappland:focus', {});
+let focusTimer = new FocusTimer(1500, focusSaved.timer);
+let focusTotals = focusSaved.totals || {};
+let focusGoal = Number(focusSaved.goal) || 3;
+
+function applyAppearance() {
+  const dark = appearance === 'dark' || (appearance === 'system' && appearanceQuery.matches);
+  document.documentElement.dataset.appearance = dark ? 'dark' : 'light';
+  document.querySelectorAll('[data-theme-choice]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.themeChoice === appearance));
+  });
+  document.querySelector('#theme-caption').textContent = `${appearance === 'system' ? '跟随系统' : '固定主题'}\n${dark ? '夜半 · Dark' : '临光 · Light'}`;
+}
+document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => {
+  appearance = button.dataset.themeChoice;
+  localStorage.setItem(appearanceKey, appearance);
+  applyAppearance();
+  window.desktopPet.setPreferences({appearance}).catch(() => workbenchFeedback('外观偏好保存失败，请重试。'));
+}));
+appearanceQuery.addEventListener('change', applyAppearance);
+applyAppearance();
+function syncPreferences(preferences) {
+  appearance = preferences.appearance;
+  localStorage.setItem(appearanceKey, appearance);
+  applyAppearance();
+  document.querySelector('#settings-top').checked = preferences.petAlwaysOnTop;
+}
+window.desktopPet.onPreferences(syncPreferences);
+window.desktopPet.getPreferences().then(async preferences => {
+  const previous = localStorage.getItem(appearanceKey);
+  if (!preferences.hasSavedPreferences && ['system','light','dark'].includes(previous)) {
+    preferences = await window.desktopPet.setPreferences({appearance:previous});
+  }
+  syncPreferences(preferences);
+}).catch(() => workbenchFeedback('无法读取外观偏好。'));
+document.querySelector('#settings-top').addEventListener('change', async event => {
+  try { await window.desktopPet.setPreferences({petAlwaysOnTop:event.target.checked}); }
+  catch { event.target.checked = !event.target.checked; workbenchFeedback('置顶设置保存失败，请重试。'); }
+});
+
+const sidebarToggle = document.querySelector('#sidebar-toggle');
+function applySidebar(collapsed) {
+  document.body.classList.toggle('sidebar-collapsed', collapsed);
+  document.querySelector('#settings-sidebar').checked = collapsed;
+  sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+  sidebarToggle.setAttribute('aria-label', collapsed ? '展开侧栏' : '收起侧栏');
+  document.querySelectorAll('.nav-item').forEach(button => button.setAttribute('aria-label', button.textContent.trim()));
+}
+applySidebar(localStorage.getItem('desktop-lappland:sidebar-collapsed') === 'true');
+sidebarToggle.addEventListener('click', () => {
+  const collapsed = !document.body.classList.contains('sidebar-collapsed');
+  applySidebar(collapsed);
+  localStorage.setItem('desktop-lappland:sidebar-collapsed', String(collapsed));
+});
+
+document.querySelector('#settings-sidebar').addEventListener('change', event => {
+  applySidebar(event.target.checked);
+  localStorage.setItem('desktop-lappland:sidebar-collapsed', String(event.target.checked));
+});
+
+function workbenchFeedback(message) {
+  const feedback = document.querySelector('#workbench-feedback');
+  feedback.textContent = message;
+  feedback.hidden = false;
+  clearTimeout(feedbackTimeout);
+  feedbackTimeout = setTimeout(() => { feedback.hidden = true; }, 5000);
+}
+function homeOperator() {
+  return operators.find(operator => operator.id === homeOperatorId) || operators[0];
+}
+function renderWorkbenchReminders() {
+  const today = formatDateValue(new Date());
+  const list = reminders.filter(item => (item.daily || item.date === today) && !ReminderModel.isCompleted(item))
+    .filter(item => !hideExpiredToggle.checked || !getReminderMeta(item).expired)
+    .sort((a, b) => a.time.localeCompare(b.time)).slice(0, 2);
+  const container = document.querySelector('#home-reminders');
+  container.replaceChildren();
+  if (!list.length) {
+    const empty = document.createElement('p');
+    empty.className = 'wb-muted today-empty';
+    empty.textContent = '今天暂无提醒，安心做自己的事。';
+    container.append(empty);
+  }
+  for (const reminder of list) {
+    const row = document.createElement('div');
+    row.className = 'today-row';
+    const time = document.createElement('time');
+    time.textContent = reminder.time;
+    const detail = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = reminder.content;
+    const note = document.createElement('small');
+    note.textContent = reminder.daily ? '每日提醒' : (getReminderMeta(reminder).expired ? '已到期' : '今日提醒');
+    detail.append(title, note);
+    row.append(time, detail);
+    container.append(row);
+  }
+}
+function renderWorkbench() {
+  const hour = new Date().getHours();
+  document.querySelector('#home-greeting').textContent = hour < 12 ? '早上好，' : hour < 18 ? '下午好，' : '晚上好，';
+  const operator = homeOperator();
+  if (!operator) return;
+  document.querySelector('#home-name').textContent = getAvatarTitle(operator);
+  document.querySelector('#home-english').textContent = operator.subtitle;
+  document.querySelector('#home-quote').textContent = operator.id === 'lappland'
+    ? '哟，博士。\n就算我把武器带进这里，你也会原谅我的对吧。' : `${getAvatarTitle(operator)}，准备好陪伴博士。`;
+  const portraits = document.querySelector('#home-portraits');
+  portraits.replaceChildren();
+  const ids = ['lappland', 'lappland-decadenza', 'wisadel', 'shu', 'ulpianus'];
+  const choices = ids.map(id => operators.find(item => item.id === id)).filter(Boolean);
+  // Fall back to the real catalog when an operator is not installed.
+  for (const item of operators) {
+    if (choices.length >= 5) break;
+    if (!choices.includes(item) && !item.avatarSubtitle) choices.push(item);
+  }
+  for (const item of choices) {
+    const button = document.createElement('button');
+    button.className = 'home-portrait';
+    button.setAttribute('aria-pressed', String(item.id === operator.id));
+    const img = document.createElement('img');
+    img.src = item.portraitSrc;
+    img.alt = '';
+    const label = document.createElement('span');
+    label.textContent = getAvatarTitle(item);
+    button.append(img, label);
+    button.addEventListener('click', () => {
+      showOperatorDetail(item.id, 'relax');
+    });
+    portraits.append(button);
+  }
+  document.querySelector('#home-show-pet').disabled = false;
+  renderWorkbenchReminders();
+}
+document.querySelector('#brand-home').addEventListener('click', () => setActiveView('home'));
+document.querySelector('#home-browse').addEventListener('click', showOperatorList);
+document.querySelector('#home-all-reminders').addEventListener('click', () => setActiveView('reminders'));
+document.querySelector('#home-detail').addEventListener('click', () => {
+  if (homeOperator()) showOperatorDetail(homeOperator().id, 'relax');
+});
+document.querySelector('#home-show-pet').addEventListener('click', async event => {
+  const operator = homeOperator();
+  if (!operator) return;
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await window.desktopPet.showPet({ operatorId: operator.id, actionId: 'relax' });
+    workbenchFeedback(`${getAvatarTitle(operator)}已设为桌宠`);
+  } catch {
+    workbenchFeedback('桌宠启动失败，请重试。');
+  } finally { button.disabled = false; }
+});
+hideExpiredToggle.addEventListener('change', renderWorkbenchReminders);
+
+function saveFocus() {
+  localStorage.setItem('desktop-lappland:focus', JSON.stringify({ timer: focusTimer, totals: focusTotals, goal: focusGoal }));
+}
+function creditFocus(seconds) {
+  const day = formatDateValue(new Date());
+  focusTotals = { [day]: (Number(focusTotals[day]) || 0) + seconds };
+  saveFocus();
+}
+function renderFocus() {
+  const completed = focusTimer.finish();
+  if (completed) {
+    creditFocus(completed);
+    workbenchFeedback('本次专注已完成，休息一下吧。');
+  }
+  const remaining = focusTimer.remaining();
+  document.querySelector('#focus-clock').textContent = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+  const status = focusTimer.status;
+  document.querySelector('#focus-status').textContent = { ready: '准备开始', running: '专注中', paused: '已暂停', finished: '已完成' }[status];
+  document.querySelector('#focus-start').textContent = { ready: '开始专注', running: '暂停', paused: '继续专注', finished: '再次开始' }[status];
+  document.querySelector('#focus-end').hidden = status !== 'running' && status !== 'paused';
+  document.querySelector('#focus-settings').textContent = ['running','paused'].includes(status) ? '查看专注' : '设置时长';
+  renderFocusPage();
+  document.querySelector('#home-focus-goal').textContent = focusGoal;
+  document.querySelector('#focus-total').textContent = ((Number(focusTotals[formatDateValue(new Date())]) || 0) / 3600).toFixed(1).replace(/\.0$/, '');
+}
+document.querySelector('#focus-start').addEventListener('click', () => {
+  renderFocus();
+  if (focusTimer.status === 'running') focusTimer.pause();
+  else focusTimer.start();
+  saveFocus();
+  renderFocus();
+});
+document.querySelector('#focus-settings').addEventListener('click', () => {
+  setActiveView('focus');
+  renderFocusPage();
+});
+const endDialog = document.querySelector('#focus-end-dialog');
+document.querySelector('#focus-end').addEventListener('click', () => endDialog.showModal());
+endDialog.addEventListener('close', () => {
+  if (endDialog.returnValue !== 'end') return;
+  renderFocus();
+  creditFocus(focusTimer.end());
+  renderFocus();
+  workbenchFeedback('已结束本次专注');
+});
+document.body.dataset.view = 'home';
+renderFocus();
+setInterval(renderFocus, 1000);
+setInterval(renderWorkbenchReminders, 30000);
+
+function renderFocusPage() {
+  const active = ['running','paused'].includes(focusTimer.status);
+  document.querySelector('#focus-page-clock').textContent = document.querySelector('#focus-clock').textContent;
+  document.querySelector('#focus-page-status').textContent = {ready:'本次时长',running:'剩余时间',paused:'已暂停',finished:'已完成'}[focusTimer.status];
+  document.querySelector('#focus-page-title').textContent = active ? '拉普兰德正在陪伴你' : focusTimer.status === 'finished' ? '本次专注已完成' : '开始一段专注';
+  document.querySelector('#focus-page-fields').hidden = active;
+  document.querySelector('#focus-page-hint').hidden = !active;
+  document.querySelector('#focus-page-end').hidden = !active;
+  document.querySelector('#focus-page-start').textContent = document.querySelector('#focus-start').textContent;
+  document.querySelector('#focus-goal-caption').textContent = `今日目标 ${focusGoal} 小时`;
+  document.querySelector('#focus-goal').value = String(focusGoal);
+  const duration = document.querySelector('#focus-duration');
+  const minutes = String(focusTimer.duration / 60);
+  if (![...duration.options].some(option => option.value === minutes)) duration.add(new Option(`${minutes} 分钟`, minutes));
+  duration.value = minutes;
+}
+document.querySelector('#focus-page-start').addEventListener('click', () => document.querySelector('#focus-start').click());
+document.querySelector('#focus-page-end').addEventListener('click', () => endDialog.showModal());
+document.querySelector('#focus-duration').addEventListener('change', event => {
+  focusTimer = new FocusTimer(Number(event.target.value) * 60); saveFocus(); renderFocus();
+});
+document.querySelector('#focus-goal').addEventListener('change', event => {
+  focusGoal = Number(event.target.value); saveFocus(); renderFocus();
+});

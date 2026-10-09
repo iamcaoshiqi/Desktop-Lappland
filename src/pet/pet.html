@@ -4,11 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Desktop Pet</title>
+    <link rel="stylesheet" href="../appearance.css">
     <link rel="stylesheet" href="./pet.css">
   </head>
   <body>
-    <div class="reminder-bubble" id="reminder-bubble" hidden></div>
+    <section class="reminder-bubble" id="reminder-bubble" hidden role="status"><strong id="bubble-content"></strong><p id="bubble-time"></p><div><button id="bubble-open">查看提醒</button><button id="bubble-close">关闭</button></div></section>
     <video id="pet-video" autoplay muted playsinline></video>
     <script src="./pet.js"></script>
+    <script src="../appearance.js"></script>
   </body>
 </html>

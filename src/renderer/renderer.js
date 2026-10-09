@@ -1,614 +1,204 @@
-const categories = ["全部", "先锋", "近卫", "狙击", "重装", "医疗", "辅助", "术士", "特种"];
-const storageKeys = {
-  reminders: "desktop-lappland:reminders",
-  hideExpired: "desktop-lappland:hide-expired"
-};
-
-const views = {
-  operator: document.querySelector("#operator-view"),
-  reminders: document.querySelector("#reminders-view"),
-  settings: document.querySelector("#settings-view")
-};
-
-const navItems = document.querySelectorAll(".nav-item");
-const operatorListPage = document.querySelector("#operator-list-page");
-const operatorDetailPage = document.querySelector("#operator-detail-page");
-const categoryTabs = document.querySelector("#category-tabs");
-const operatorGrid = document.querySelector("#operator-grid");
-const operatorSearch = document.querySelector("#operator-search");
-const avatarListMode = document.querySelector("#avatar-list-mode");
-const largeListMode = document.querySelector("#large-list-mode");
-const backToList = document.querySelector("#back-to-list");
-const assetList = document.querySelector("#asset-list");
-const previewVideo = document.querySelector("#preview-video");
-const selectAction = document.querySelector("#select-action");
-const operatorBanner = document.querySelector("#operator-banner");
-const operatorSource = document.querySelector("#operator-source");
-const addReminder = document.querySelector("#add-reminder");
-const editReminders = document.querySelector("#edit-reminders");
-const deleteReminders = document.querySelector("#delete-reminders");
-const reminderModal = document.querySelector("#reminder-modal");
-const reminderForm = document.querySelector("#reminder-form");
-const closeReminder = document.querySelector("#close-reminder");
-const reminderDate = document.querySelector("#reminder-date");
-const reminderHour = document.querySelector("#reminder-hour");
-const reminderMinute = document.querySelector("#reminder-minute");
-const dateTrigger = document.querySelector("#date-trigger");
-const timeTrigger = document.querySelector("#time-trigger");
-const selectedDateLabel = document.querySelector("#selected-date-label");
-const selectedTimeLabel = document.querySelector("#selected-time-label");
-const datePopover = document.querySelector("#date-popover");
-const timePopover = document.querySelector("#time-popover");
-const calendarMonth = document.querySelector("#calendar-month");
-const calendarGrid = document.querySelector("#calendar-grid");
-const prevMonth = document.querySelector("#prev-month");
-const nextMonth = document.querySelector("#next-month");
-const hourList = document.querySelector("#hour-list");
-const minuteList = document.querySelector("#minute-list");
-const reminderDaily = document.querySelector("#reminder-daily");
-const reminderContent = document.querySelector("#reminder-content");
-const reminderList = document.querySelector("#reminder-list");
-const hideExpiredToggle = document.querySelector("#hide-expired-toggle");
-const contactLinks = document.querySelectorAll(".contact-list a");
-
+const categories = ['全部','先锋','近卫','狙击','重装','医疗','辅助','术士','特种'];
+const storageKeys = { reminders:'desktop-lappland:reminders', hideExpired:'desktop-lappland:hide-expired' };
+const $ = selector => document.querySelector(selector);
+const views = Object.fromEntries(['home','operator','reminders','settings','focus'].map(name=>[name,$(`#${name}-view`)]));
+const navItems = document.querySelectorAll('.nav-item');
+const operatorListPage = $('#operator-list-page');
+const operatorDetailPage = $('#operator-detail-page');
+const operatorSearch = $('#operator-search');
+const operatorGrid = $('#operator-grid');
+const assetList = $('#asset-list');
+const previewVideo = $('#preview-video');
+const operatorBanner = $('#operator-banner');
+const hideExpiredToggle = $('#hide-expired-toggle');
 let operators = [];
 let uiAssets = {};
 let selectedOperatorId;
-let selectedActionId = "relax";
-let selectedCategory = "全部";
-let listMode = "large";
+let selectedActionId = 'relax';
+let selectedCategory = '全部';
+let listMode = 'large';
 let reminders = loadJson(storageKeys.reminders, []);
-let isEditingReminders = false;
-let selectedReminderIds = new Set();
-let triggeredReminderKeys = new Set();
-let calendarViewDate = todayStart();
+if (!Array.isArray(reminders)) reminders = [];
+let editingReminderId = null;
+let deletingReminderId = null;
+const pendingNotifications = new Set();
 
 function loadJson(key, fallback) {
-  try {
-    return JSON.parse(localStorage.getItem(key)) || fallback;
-  } catch {
-    return fallback;
-  }
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
-
+function formatDateValue(date) { return ReminderModel.dayKey(date); }
+function getSelectedOperator() { return operators.find(item=>item.id === selectedOperatorId) || operators[0]; }
+function getSelectedAction() { return getSelectedOperator()?.actions.find(item=>item.id===selectedActionId) || getSelectedOperator()?.actions[0]; }
+function getAvatarTitle(operator) { return operator.avatarTitle || operator.name; }
+function getReminderMeta(item) {
+  const target = ReminderModel.targetDate(item);
+  return {expired: !item.daily && Boolean(target && target < new Date()),label:item.daily?'每天':item.date===formatDateValue(new Date())?'今天':item.date};
+}
 function saveReminders() {
   localStorage.setItem(storageKeys.reminders, JSON.stringify(reminders));
+  renderReminders();
+  renderWorkbenchReminders();
 }
-
-function getSelectedOperator() {
-  return operators.find((operator) => operator.id === selectedOperatorId) || operators[0];
-}
-
-function getSelectedAction() {
-  const operator = getSelectedOperator();
-  return operator.actions.find((action) => action.id === selectedActionId) || operator.actions[0];
-}
-
-function getOperatorTitle(operator) {
-  return operator.name.split(" ")[0];
-}
-
-function getAvatarTitle(operator) {
-  return operator.avatarTitle || getOperatorTitle(operator);
-}
-
 function setActiveView(viewName) {
-  navItems.forEach((item) => {
-    item.classList.toggle("active", item.dataset.view === viewName);
-  });
-
-  Object.entries(views).forEach(([name, view]) => {
-    view.classList.toggle("view-active", name === viewName);
-  });
+  previewVideo.pause();
+  document.body.dataset.view = viewName;
+  if (viewName === 'home') renderWorkbench();
+  if (viewName === 'reminders') renderReminders();
+  navItems.forEach(item=>item.classList.toggle('active',item.dataset.view === (['home','focus'].includes(viewName)?'operator':viewName)));
+  Object.entries(views).forEach(([name,view])=>view.classList.toggle('view-active',name===viewName));
 }
-
 function showOperatorList() {
-  operatorListPage.hidden = false;
-  operatorDetailPage.hidden = true;
-  selectedOperatorId = "";
+  setActiveView('operator');
+  document.body.classList.remove('detail-visible');
+  operatorListPage.hidden = false; operatorDetailPage.hidden = true;
   renderOperatorGrid();
 }
-
-function showOperatorDetail(operatorId, actionId = selectedActionId) {
-  selectedOperatorId = operatorId;
-  selectedActionId = actionId;
-  operatorListPage.hidden = true;
-  operatorDetailPage.hidden = false;
-  setActiveView("operator");
+function showOperatorDetail(id, actionId='relax') {
+  selectedOperatorId=id; selectedActionId=actionId;
+  setActiveView('operator');
+  document.body.classList.add('detail-visible');
+  operatorListPage.hidden=true; operatorDetailPage.hidden=false;
   renderDetail();
 }
-
 function renderCategoryTabs() {
-  categoryTabs.replaceChildren();
-
-  categories.forEach((category) => {
-    const tab = document.createElement("button");
-    tab.type = "button";
-    tab.className = "category-tab";
-    tab.textContent = category;
-    tab.classList.toggle("active", category === selectedCategory);
-    tab.addEventListener("click", () => {
-      selectedCategory = category;
-      renderCategoryTabs();
-      renderOperatorGrid();
-    });
-    categoryTabs.append(tab);
-  });
+  $('#category-tabs').replaceChildren(...categories.map(category=>{
+    const button=document.createElement('button');button.textContent=category;
+    button.className='category-tab';button.setAttribute('aria-pressed',String(category===selectedCategory));
+    button.addEventListener('click',()=>{selectedCategory=category;renderCategoryTabs();renderOperatorGrid();});return button;
+  }));
 }
-
-function getFilteredOperators() {
-  const keyword = operatorSearch.value.trim().toLowerCase();
-  return operators.filter((operator) => {
-    const matchesCategory = selectedCategory === "全部" || operator.category === selectedCategory;
-    const matchesSearch = !keyword || operator.name.toLowerCase().includes(keyword);
-    return matchesCategory && matchesSearch;
-  });
-}
-
 function renderOperatorGrid() {
+  const keyword=operatorSearch.value.trim().toLowerCase();
+  const filtered=operators.filter(op=>(selectedCategory==='全部'||op.category===selectedCategory)&&(!keyword||`${op.name} ${op.subtitle}`.toLowerCase().includes(keyword)));
+  operatorGrid.className=`operator-grid ${listMode}-mode`;
   operatorGrid.replaceChildren();
-  operatorGrid.classList.toggle("avatar-mode", listMode === "avatar");
-  operatorGrid.classList.toggle("large-mode", listMode === "large");
-
-  const filtered = getFilteredOperators();
   if (!filtered.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty-state";
-    empty.textContent = "没有匹配的干员";
-    operatorGrid.append(empty);
-    return;
+    const empty=document.createElement('section');empty.className='empty-state wb-panel';
+    empty.innerHTML='<h2>没有找到这位干员</h2><p>试试其他名字，或清空当前筛选。你的现有桌宠不会受到影响。</p><button class="wb-button">清空筛选</button>';
+    empty.querySelector('button').onclick=()=>{operatorSearch.value='';selectedCategory='全部';renderCategoryTabs();renderOperatorGrid();};
+    operatorGrid.append(empty);return;
   }
-
-  filtered.forEach((operator) => {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "operator-card";
-    card.dataset.operatorId = operator.id;
-    card.setAttribute("aria-label", operator.name);
-    if (listMode === "avatar") {
-      card.innerHTML = `
-        <img src="${operator.portraitSrc}" alt="">
-        ${uiAssets.avatarHover ? `<img class="hover-art" src="${uiAssets.avatarHover}" alt="">` : ""}
-        <span class="operator-title">${getAvatarTitle(operator)}</span>
-        ${operator.avatarSubtitle ? `<span class="operator-subtitle">${operator.avatarSubtitle}</span>` : ""}
-      `;
-    } else {
-      card.innerHTML = `<img src="${operator.largeSrc}" alt="">`;
-    }
-    card.addEventListener("click", () => showOperatorDetail(operator.id, "relax"));
-    operatorGrid.append(card);
-  });
+  for (const op of filtered) {
+    const card=document.createElement('button');card.className='operator-card';card.dataset.operatorId=op.id;
+    const img=document.createElement('img');img.src=listMode==='avatar'?op.portraitSrc:op.largeSrc;img.alt='';img.loading='lazy';
+    const copy=document.createElement('span');copy.className='operator-copy';
+    const title=document.createElement('strong');title.textContent=getAvatarTitle(op);
+    const subtitle=document.createElement('small');subtitle.textContent=`${op.category} · ${op.avatarSubtitle||'默认时装'}`;
+    copy.append(title,subtitle);card.append(img,copy);card.onclick=()=>showOperatorDetail(op.id);operatorGrid.append(card);
+  }
 }
-
-function setListMode(mode) {
-  listMode = mode;
-  avatarListMode.classList.toggle("active", mode === "avatar");
-  largeListMode.classList.toggle("active", mode === "large");
-  renderOperatorGrid();
+function updatePreview(show=true) {
+  const action=getSelectedAction();if (!action) return;
+  $('#action-preview').hidden=!show;
+  $('#preview-status').textContent='正在加载动作…';$('#preview-retry').hidden=true;
+  previewVideo.src=action.src;previewVideo.loop=action.playback==='Loop';
+  if (show) previewVideo.play().catch(()=>{});
+  document.querySelectorAll('.asset-row').forEach(row=>{const active=row.dataset.actionId===action.id;row.classList.toggle('active',active);row.setAttribute('aria-pressed',String(active));});
 }
-
-function updatePreview() {
-  const action = getSelectedAction();
-  previewVideo.src = action.src;
-  previewVideo.loop = action.playback === "Loop";
-  previewVideo.play().catch(() => {});
-
-  document.querySelectorAll(".asset-row").forEach((row) => {
-    row.classList.toggle("active", row.dataset.actionId === selectedActionId);
-  });
-}
-
 function renderDetail() {
-  const operator = getSelectedOperator();
-  operatorSource.textContent = operator.source;
-  operatorBanner.style.backgroundImage = `url("${operator.bannerSrc || operator.largeSrc}")`;
-  document.documentElement.style.setProperty("--theme-color", operator.theme);
-  document.documentElement.style.setProperty("--theme-soft", operator.themeSoft || "rgba(122, 17, 17, 0.14)");
-
+  const op=getSelectedOperator();if(!op) return;
+  $('#detail-name').textContent=getAvatarTitle(op);$('#detail-english').textContent=op.subtitle;
+  $('#detail-outfit').textContent=op.avatarSubtitle||'默认时装';$('#operator-source').textContent=op.source;
+  operatorBanner.style.backgroundImage=`url("${op.id==='lappland'?'./assets/lappland-full.png':op.bannerSrc||op.largeSrc}")`;
+  operatorBanner.classList.toggle('full-art',op.id==='lappland');
   assetList.replaceChildren();
-  operator.actions.forEach((action) => {
-    const row = document.createElement("button");
-    row.className = "asset-row";
-    row.type = "button";
-    row.dataset.actionId = action.id;
-    row.innerHTML = `
-      <span class="status-dot" aria-hidden="true"></span>
-      <span class="action-name">${action.name}</span>
-      <span class="action-label">${action.label}</span>
-      <span class="action-playback">${action.playback}</span>
-    `;
-    row.addEventListener("click", () => {
-      selectedActionId = action.id;
-      updatePreview();
-      window.desktopPet.setPetSelection({
-        operatorId: selectedOperatorId,
-        actionId: selectedActionId
-      });
-    });
-    assetList.append(row);
-  });
-  updatePreview();
-}
-
-function todayStart() {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-}
-
-function formatDateValue(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function parseDateValue(value) {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
-
-function escapeHtml(value) {
-  return value.replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    "\"": "&quot;",
-    "'": "&#039;"
-  })[char]);
-}
-
-function getDateLabel(value) {
-  const date = parseDateValue(value);
-  const dayDiff = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()) - todayStart()) / 86400000);
-  if (dayDiff === 0) {
-    return "今天";
+  for(const action of [...op.actions].sort((a,b)=>['relax','interact','sit','sleep'].indexOf(a.id)-['relax','interact','sit','sleep'].indexOf(b.id))) {
+    const row=document.createElement('button');row.className='asset-row';row.dataset.actionId=action.id;
+    // The selected character's own animation is used for dynamic catalog entries.
+    const media=document.createElement(op.id==='lappland'?'img':'video');
+    media.src=op.id==='lappland'?`./assets/${action.id}.png`:action.src;
+    if(media.tagName==='VIDEO'){media.muted=true;media.preload='metadata';}else media.alt='';
+    const copy=document.createElement('span');const name=document.createElement('strong');name.textContent=action.id==='relax'?'休闲':action.name;
+    const label=document.createElement('small');label.textContent=action.label;copy.append(name,label);row.append(media,copy);
+    row.onclick=()=>{selectedActionId=action.id;updatePreview();};assetList.append(row);
   }
-  if (dayDiff === 1) {
-    return "明天";
-  }
-  return value;
+  updatePreview(false);
 }
-
-function updateReminderDateTimeLabels() {
-  selectedDateLabel.textContent = reminderDaily.checked ? "每日" : getDateLabel(reminderDate.value);
-  selectedTimeLabel.textContent = `${reminderHour.value}:${reminderMinute.value}`;
-  dateTrigger.disabled = reminderDaily.checked;
-  dateTrigger.setAttribute("aria-expanded", String(!datePopover.hidden));
-  timeTrigger.setAttribute("aria-expanded", String(!timePopover.hidden));
-}
-
-function getReminderMeta(reminder) {
-  if (reminder.daily) {
-    return { label: "每日", expired: false };
-  }
-
-  const target = new Date(`${reminder.date}T${reminder.time || "00:00"}`);
-  const dayDiff = Math.round((new Date(target.getFullYear(), target.getMonth(), target.getDate()) - todayStart()) / 86400000);
-  const expired = target.getTime() < Date.now();
-
-  if (dayDiff === 0) {
-    return { label: "今日", expired };
-  }
-  if (dayDiff === 1) {
-    return { label: "明天", expired };
-  }
-  if (dayDiff === -1) {
-    return { label: "昨天", expired };
-  }
-  return { label: reminder.date, expired };
-}
-
-function updateReminderEditActions() {
-  editReminders.textContent = isEditingReminders ? "完成" : "编辑";
-  deleteReminders.hidden = !isEditingReminders || selectedReminderIds.size === 0;
-}
+previewVideo.addEventListener('loadeddata',()=>{$('#preview-status').textContent=`${getSelectedAction()?.name||''} · 动作预览`;});
+previewVideo.addEventListener('error',()=>{$('#action-preview').hidden=false;$('#preview-status').textContent='动作资源加载失败，请重试。';$('#preview-retry').hidden=false;});
+$('#preview-retry').onclick=()=>updatePreview();
+$('#browse-outfits').onclick=()=>{operatorSearch.value=getAvatarTitle(getSelectedOperator()).replace('荒芜','');selectedCategory='全部';renderCategoryTabs();showOperatorList();};
+$('#back-to-list').onclick=showOperatorList;
+operatorSearch.addEventListener('input',renderOperatorGrid);
+for(const mode of ['large','avatar']) $(`#${mode}-list-mode`).onclick=()=>{listMode=mode;for(const m of ['large','avatar'])$(`#${m}-list-mode`).classList.toggle('active',m===mode);renderOperatorGrid();};
+navItems.forEach(item=>item.onclick=()=>setActiveView(item.dataset.view==='operator'?'home':item.dataset.view));
+$('#select-action').onclick=async event=>{
+  const button=event.currentTarget;button.disabled=true;
+  try{await window.desktopPet.showPet({operatorId:selectedOperatorId,actionId:selectedActionId});workbenchFeedback(`${getAvatarTitle(getSelectedOperator())}已设为桌宠`);}
+  catch{workbenchFeedback('桌宠启动失败，请重试。');}finally{button.disabled=false;}
+};
 
 function renderReminders() {
-  reminderList.replaceChildren();
-  const hideExpired = hideExpiredToggle.checked;
-  const visibleReminders = reminders.filter((reminder) => !hideExpired || !getReminderMeta(reminder).expired);
-
-  if (!visibleReminders.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty-state";
-    empty.textContent = "暂无提醒";
-    reminderList.append(empty);
-    updateReminderEditActions();
-    return;
-  }
-
-  visibleReminders.forEach((reminder) => {
-    const meta = getReminderMeta(reminder);
-    const badgeClass = meta.expired ? "expired-badge" : reminder.daily ? "repeat-badge" : "single-badge";
-    const badgeText = meta.expired ? "到期" : reminder.daily ? "重复" : "单次";
-    const item = document.createElement("article");
-    item.className = "reminder-item";
-    item.classList.toggle("editing", isEditingReminders);
-    item.classList.toggle("selected", selectedReminderIds.has(reminder.id));
-    item.innerHTML = `
-      ${isEditingReminders ? `<label class="reminder-check"><input type="checkbox" data-reminder-id="${reminder.id}" ${selectedReminderIds.has(reminder.id) ? "checked" : ""}><span></span></label>` : ""}
-      <span class="${badgeClass}">${badgeText}</span>
-      <span class="time-tag">${meta.label}</span>
-      <span>${reminder.time || "--:--"}</span>
-      <strong>${escapeHtml(reminder.content)}</strong>
-    `;
-    reminderList.append(item);
-  });
-  updateReminderEditActions();
-}
-
-function closeDateTimePopovers() {
-  datePopover.hidden = true;
-  timePopover.hidden = true;
-  updateReminderDateTimeLabels();
-}
-
-function setReminderDateValue(value) {
-  reminderDate.value = value;
-  calendarViewDate = parseDateValue(value);
-  renderCalendar();
-  updateReminderDateTimeLabels();
-}
-
-function setReminderTimeValue(hour, minute) {
-  reminderHour.value = String(hour).padStart(2, "0");
-  reminderMinute.value = String(minute).padStart(2, "0");
-  renderTimeOptions();
-  updateReminderDateTimeLabels();
-}
-
-function renderCalendar() {
-  const year = calendarViewDate.getFullYear();
-  const month = calendarViewDate.getMonth();
-  const selectedValue = reminderDate.value;
-  const todayValue = formatDateValue(new Date());
-  const firstDay = new Date(year, month, 1);
-  const start = new Date(year, month, 1 - firstDay.getDay());
-
-  calendarMonth.textContent = `${year}年${month + 1}月`;
-  calendarGrid.replaceChildren();
-  for (let index = 0; index < 42; index += 1) {
-    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
-    const value = formatDateValue(date);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = String(date.getDate());
-    button.className = "calendar-day";
-    button.classList.toggle("muted", date.getMonth() !== month);
-    button.classList.toggle("today", value === todayValue);
-    button.classList.toggle("selected", value === selectedValue);
-    button.addEventListener("click", () => {
-      setReminderDateValue(value);
-      closeDateTimePopovers();
-    });
-    calendarGrid.append(button);
+  const now=new Date();const today=formatDateValue(now);
+  const dailyItems=reminders.filter(item=>item.daily||item.date===today);
+  $('#pending-count').textContent=String(dailyItems.filter(item=>!ReminderModel.isCompleted(item,now)).length).padStart(2,'0');
+  $('#completed-count').textContent=String(dailyItems.filter(item=>ReminderModel.isCompleted(item,now)).length).padStart(2,'0');
+  const visible=reminders.filter(item=>!hideExpiredToggle.checked||!getReminderMeta(item).expired).sort((a,b)=>Number(ReminderModel.isCompleted(a,now))-Number(ReminderModel.isCompleted(b,now))||a.time.localeCompare(b.time));
+  $('#reminder-count').textContent=`${visible.length} 条事项`;
+  const list=$('#reminder-list');list.replaceChildren();
+  if(!visible.length){const empty=document.createElement('div');empty.className='empty-state';empty.innerHTML='<h2>暂无提醒</h2><p>把需要记住的小事留在这里。</p>';list.append(empty);}
+  for(const item of visible){
+    const done=ReminderModel.isCompleted(item,now);const row=document.createElement('article');row.className=`reminder-item ${done?'done':''}`;
+    const toggle=document.createElement('button');toggle.className='completion-toggle';toggle.textContent=done?'✓':'';toggle.setAttribute('aria-label',`${done?'恢复':'完成'} ${item.content}`);toggle.setAttribute('aria-pressed',String(done));
+    toggle.onclick=()=>{item.completedOn=done?null:today;saveReminders();};
+    const time=document.createElement('strong');time.className='reminder-time';time.textContent=item.time;
+    const content=document.createElement('div');content.className='reminder-copy';const title=document.createElement('strong');title.textContent=item.content;const note=document.createElement('small');note.textContent=item.note||(!item.daily?getReminderMeta(item).label:'');content.append(title,note);
+    const badge=document.createElement('span');badge.className='badge';badge.textContent=done?'已完成':getReminderMeta(item).expired?'已到期':item.daily?'每天':'单次';
+    const edit=document.createElement('button');edit.className='wb-link';edit.textContent='编辑';edit.onclick=()=>editReminder(item);
+    const remove=document.createElement('button');remove.className='wb-link danger';remove.textContent='删除';remove.onclick=()=>{deletingReminderId=item.id;$('#delete-reminder-description').textContent=`“${item.content}”将被删除${item.daily?'，之后不会再每日提醒':''}。`;$('#delete-reminder-dialog').showModal();};
+    row.append(toggle,time,content,badge,edit,remove);list.append(row);
   }
 }
-
-function renderTimeOptions() {
-  hourList.replaceChildren();
-  minuteList.replaceChildren();
-  for (let hour = 0; hour < 24; hour += 1) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = String(hour).padStart(2, "0");
-    button.classList.toggle("active", button.textContent === reminderHour.value);
-    button.addEventListener("click", () => setReminderTimeValue(hour, Number(reminderMinute.value)));
-    hourList.append(button);
-  }
-  for (let minute = 0; minute < 60; minute += 1) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = String(minute).padStart(2, "0");
-    button.classList.toggle("active", button.textContent === reminderMinute.value);
-    button.addEventListener("click", () => setReminderTimeValue(Number(reminderHour.value), minute));
-    minuteList.append(button);
+function clearReminderErrors(){for(const field of ['content','time','date']){$(`#reminder-${field}-error`).textContent='';$(`#reminder-${field}`).removeAttribute('aria-invalid');}}
+function resetReminderForm(){
+  editingReminderId=null;$('#reminder-form').reset();clearReminderErrors();
+  const next=new Date(Date.now()+3600000);$('#reminder-date').value=formatDateValue(next);$('#reminder-time').value=`${String(next.getHours()).padStart(2,'0')}:${String(next.getMinutes()).padStart(2,'0')}`;
+  $('#reminder-date-field').hidden=false;$('#reminder-form-title').textContent='新增事项';$('#save-reminder').textContent='添加提醒';$('#cancel-reminder-edit').hidden=true;
+}
+function editReminder(item){
+  editingReminderId=item.id;clearReminderErrors();$('#reminder-content').value=item.content;$('#reminder-note').value=item.note||'';$('#reminder-time').value=item.time;$('#reminder-date').value=item.date;
+  $('#reminder-repeat').value=item.daily?'daily':'once';$('#reminder-date-field').hidden=item.daily;$('#reminder-form-title').textContent='编辑事项';$('#save-reminder').textContent='保存修改';$('#cancel-reminder-edit').hidden=false;$('#reminder-content').focus();
+}
+$('#reminder-repeat').onchange=()=>{$('#reminder-date-field').hidden=$('#reminder-repeat').value==='daily';};
+$('#cancel-reminder-edit').onclick=resetReminderForm;
+$('#add-reminder').onclick=()=>{resetReminderForm();$('#reminder-content').focus();};
+$('#reminder-form').onsubmit=event=>{
+  event.preventDefault();clearReminderErrors();
+  const old=reminders.find(item=>item.id===editingReminderId);
+  const item={...old,id:old?.id||crypto.randomUUID(),content:$('#reminder-content').value.trim(),note:$('#reminder-note').value.trim(),date:$('#reminder-date').value,time:$('#reminder-time').value,daily:$('#reminder-repeat').value==='daily'};
+  const errors=ReminderModel.validateReminder(item);
+  // Editing the text of an existing past reminder does not reschedule it.
+  if(old && old.date===item.date && old.time===item.time && old.daily===item.daily && ReminderModel.targetDate(item)) delete errors.date;
+  for(const [field,message] of Object.entries(errors)){$(`#reminder-${field}-error`).textContent=message;$(`#reminder-${field}`).setAttribute('aria-invalid','true');}
+  if(Object.keys(errors).length){$(`#reminder-${Object.keys(errors)[0]}`).focus();return;}
+  if(old && (old.date!==item.date||old.time!==item.time||old.daily!==item.daily)){delete item.notifiedOn;delete item.completedOn;}
+  if(old)reminders=reminders.map(r=>r.id===old.id?item:r);else reminders.push(item);
+  saveReminders();resetReminderForm();workbenchFeedback(old?'提醒已更新':'提醒已添加');
+};
+$('#delete-reminder-dialog form').addEventListener('submit',event=>{
+  if(event.submitter?.value==='delete'){
+    reminders=reminders.filter(item=>item.id!==deletingReminderId);if(editingReminderId===deletingReminderId)resetReminderForm();saveReminders();workbenchFeedback('提醒已删除');
+  }deletingReminderId=null;
+});
+async function checkTriggeredReminders(){
+  const now=new Date();
+  for(const item of reminders){
+    if(pendingNotifications.has(item.id)||!ReminderModel.isDue(item,now))continue;
+    pendingNotifications.add(item.id);
+    try{await window.desktopPet.showReminder({operatorId:selectedOperatorId||operators[0]?.id,actionId:selectedActionId,content:item.content,time:item.time});item.notifiedOn=item.daily?formatDateValue(now):'once';saveReminders();}
+    catch{workbenchFeedback('提醒暂时无法显示，请检查桌宠资源。');}
+    finally{pendingNotifications.delete(item.id);}
   }
 }
-
-function setDefaultReminderDate() {
-  const now = new Date();
-  reminderDate.value = formatDateValue(now);
-  calendarViewDate = todayStart();
-  setReminderTimeValue(now.getHours(), now.getMinutes());
-  renderCalendar();
-  updateReminderDateTimeLabels();
-}
-
-function getReminderTriggerKey(reminder, now) {
-  if (reminder.daily) {
-    return `${reminder.id}:${formatDateValue(now)}`;
-  }
-  return reminder.id;
-}
-
-function checkTriggeredReminders() {
-  const now = new Date();
-  let didTrigger = false;
-  reminders.forEach((reminder) => {
-    const key = getReminderTriggerKey(reminder, now);
-    if (triggeredReminderKeys.has(key)) {
-      return;
-    }
-
-    const targetDate = reminder.daily ? formatDateValue(now) : reminder.date;
-    const target = new Date(`${targetDate}T${reminder.time || "00:00"}`);
-    if (target.getTime() > now.getTime() || now.getTime() - target.getTime() > 60000) {
-      return;
-    }
-
-    triggeredReminderKeys.add(key);
-    didTrigger = true;
-    window.desktopPet.showReminder({
-      operatorId: selectedOperatorId || operators[0]?.id,
-      actionId: selectedActionId || "relax",
-      content: reminder.content
-    });
-  });
-  if (didTrigger) {
-    renderReminders();
-  }
-}
-
-function tickReminders() {
-  checkTriggeredReminders();
-  renderReminders();
-}
-
-navItems.forEach((item) => {
-  item.addEventListener("click", () => {
-    if (item.dataset.view === "operator") {
-      showOperatorList();
-    }
-    setActiveView(item.dataset.view);
-  });
-});
-
-operatorSearch.addEventListener("input", renderOperatorGrid);
-avatarListMode.addEventListener("click", () => setListMode("avatar"));
-largeListMode.addEventListener("click", () => setListMode("large"));
-backToList.addEventListener("click", showOperatorList);
-
-selectAction.addEventListener("click", () => {
-  window.desktopPet.showPet({
-    operatorId: selectedOperatorId,
-    actionId: selectedActionId
-  });
-});
-
-addReminder.addEventListener("click", () => {
-  reminderModal.hidden = false;
-  reminderDaily.checked = false;
-  reminderContent.value = "";
-  setDefaultReminderDate();
-  reminderContent.focus();
-});
-
-closeReminder.addEventListener("click", () => {
-  reminderModal.hidden = true;
-  closeDateTimePopovers();
-});
-
-reminderModal.addEventListener("click", (event) => {
-  if (event.target === reminderModal) {
-    reminderModal.hidden = true;
-    closeDateTimePopovers();
-  }
-});
-
-reminderDaily.addEventListener("change", () => {
-  if (reminderDaily.checked) {
-    datePopover.hidden = true;
-  }
-  updateReminderDateTimeLabels();
-});
-
-dateTrigger.addEventListener("click", () => {
-  timePopover.hidden = true;
-  datePopover.hidden = !datePopover.hidden;
-  renderCalendar();
-  updateReminderDateTimeLabels();
-});
-
-timeTrigger.addEventListener("click", () => {
-  datePopover.hidden = true;
-  timePopover.hidden = !timePopover.hidden;
-  renderTimeOptions();
-  updateReminderDateTimeLabels();
-});
-
-prevMonth.addEventListener("click", () => {
-  calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() - 1, 1);
-  renderCalendar();
-});
-
-nextMonth.addEventListener("click", () => {
-  calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() + 1, 1);
-  renderCalendar();
-});
-
-reminderForm.addEventListener("click", (event) => {
-  if (!event.target.closest(".date-time-fields")) {
-    closeDateTimePopovers();
-  }
-});
-
-editReminders.addEventListener("click", () => {
-  isEditingReminders = !isEditingReminders;
-  selectedReminderIds = new Set();
-  renderReminders();
-});
-
-deleteReminders.addEventListener("click", () => {
-  reminders = reminders.filter((reminder) => !selectedReminderIds.has(reminder.id));
-  selectedReminderIds = new Set();
-  saveReminders();
-  renderReminders();
-});
-
-reminderList.addEventListener("change", (event) => {
-  const checkbox = event.target.closest("input[data-reminder-id]");
-  if (!checkbox) {
-    return;
-  }
-
-  if (checkbox.checked) {
-    selectedReminderIds.add(checkbox.dataset.reminderId);
-  } else {
-    selectedReminderIds.delete(checkbox.dataset.reminderId);
-  }
-  renderReminders();
-});
-
-reminderForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const content = reminderContent.value.trim();
-  if (!content) {
-    return;
-  }
-
-  reminders.unshift({
-    id: crypto.randomUUID(),
-    date: reminderDate.value || formatDateValue(new Date()),
-    time: `${reminderHour.value}:${reminderMinute.value}`,
-    daily: reminderDaily.checked,
-    content
-  });
-  saveReminders();
-  reminderContent.value = "";
-  reminderModal.hidden = true;
-  closeDateTimePopovers();
-  renderReminders();
-  checkTriggeredReminders();
-});
-
-hideExpiredToggle.checked = localStorage.getItem(storageKeys.hideExpired) === "true";
-hideExpiredToggle.addEventListener("change", () => {
-  localStorage.setItem(storageKeys.hideExpired, String(hideExpiredToggle.checked));
-  renderReminders();
-});
-
-window.desktopPet.onOpenOperatorDetail((selection) => {
-  showOperatorDetail(selection.operatorId, selection.actionId);
-});
-
-window.desktopPet.getOperators().then((data) => {
-  operators = data.operators;
-  uiAssets = data.assets || {};
-  selectedOperatorId = data.selectedOperatorId || operators[0].id;
-  selectedActionId = data.selectedActionId || "relax";
-  const contactIcons = [uiAssets.xiaohongshu, uiAssets.gmail, uiAssets.github];
-  contactLinks.forEach((link, index) => {
-    if (!contactIcons[index]) {
-      return;
-    }
-    link.insertAdjacentHTML("afterbegin", `<img src="${contactIcons[index]}" alt="">`);
-  });
-  renderCategoryTabs();
-  renderOperatorGrid();
-  renderDetail();
-  renderReminders();
-  checkTriggeredReminders();
-  setInterval(checkTriggeredReminders, 1000);
-  setInterval(tickReminders, 30000);
-});
+hideExpiredToggle.checked=localStorage.getItem(storageKeys.hideExpired)==='true';
+hideExpiredToggle.onchange=()=>{localStorage.setItem(storageKeys.hideExpired,String(hideExpiredToggle.checked));renderReminders();};
+$('#about-open').onclick=()=>$('#about-dialog').showModal();
+window.desktopPet.onOpenOperatorDetail(selection=>showOperatorDetail(selection.operatorId,selection.actionId));
+window.desktopPet.onOpenReminders(()=>setActiveView('reminders'));
+resetReminderForm();
+window.desktopPet.getOperators().then(data=>{
+  const order=['lappland','lappland-decadenza','wisadel','shu','ulpianus','zuo-le','ptilopsis','deepcolor','lappland-elegant-omen','lappland-humble'];
+  operators=[...data.operators].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));uiAssets=data.assets||{};selectedOperatorId=data.selectedOperatorId;selectedActionId=data.selectedActionId||'relax';
+  renderCategoryTabs();renderOperatorGrid();renderWorkbench();renderReminders();
+  checkTriggeredReminders();setInterval(checkTriggeredReminders,1000);setInterval(renderReminders,30000);
+}).catch(()=>workbenchFeedback('干员资源加载失败，请重新打开主面板。'));

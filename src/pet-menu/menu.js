@@ -18,15 +18,15 @@ function renderPetMenu() {
 
   document.documentElement.style.setProperty("--theme-color", operator.theme);
   petActions.replaceChildren();
-  operator.actions.forEach((action) => {
+  [...operator.actions].sort((a,b)=>['relax','interact','sit','sleep'].indexOf(a.id)-['relax','interact','sit','sleep'].indexOf(b.id)).forEach((action) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "pet-action";
     button.classList.toggle("active", action.id === currentActionId);
     button.innerHTML = `
       <span class="pet-dot" aria-hidden="true"></span>
-      <span class="pet-action-name">${action.name}</span>
-      <span class="pet-action-label">${action.label}</span>
+      <span class="pet-action-name">${action.id === "relax" ? "休闲" : action.name}</span>
+      <span class="pet-action-label">${action.id === currentActionId ? "· 当前" : ""}</span>
     `;
     button.addEventListener("click", () => {
       currentActionId = action.id;
@@ -60,5 +60,7 @@ openManager.addEventListener("click", () => {
 });
 
 alwaysOnTopToggle.addEventListener("change", () => {
-  window.desktopPet.setPetAlwaysOnTop(alwaysOnTopToggle.checked);
+  window.desktopPet.setPreferences({petAlwaysOnTop:alwaysOnTopToggle.checked}).catch(() => { alwaysOnTopToggle.checked = !alwaysOnTopToggle.checked; });
 });
+
+window.addEventListener("app-preferences", event => { alwaysOnTopToggle.checked = event.detail.petAlwaysOnTop; });
