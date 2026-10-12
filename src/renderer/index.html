@@ -13,9 +13,10 @@
     <main class="app-shell">
       <aside class="sidebar">
         <button id="sidebar-toggle" class="sidebar-toggle" aria-label="收起侧栏" aria-expanded="true"><img src="./assets/menu.svg" alt=""></button>
-        <button id="brand-home" class="brand-mini" aria-label="返回工作台">LAPPY</button>
+        <button id="brand-home" class="brand-mini" aria-label="返回首页">LAPPY</button>
         <nav class="nav-list" aria-label="主导航">
-          <button class="nav-item active" data-view="operator" type="button"><img src="./assets/user.svg" alt=""><span>干员与时装</span></button>
+          <button class="nav-item active" data-view="home" type="button" aria-current="page"><img src="./assets/home.svg" alt=""><span>首页</span></button>
+          <button class="nav-item" data-view="operator" type="button"><img src="./assets/user.svg" alt=""><span>干员与时装</span></button>
           <button class="nav-item" data-view="reminders" type="button"><img src="./assets/bell.svg" alt=""><span>提醒</span></button>
           <button class="nav-item" data-view="settings" type="button"><img src="./assets/settings.svg" alt=""><span>设置</span></button>
         </nav>
@@ -90,6 +91,7 @@
     <p id="workbench-feedback" class="wb-toast" role="status" hidden></p>
     <script src="./focus-timer.js"></script>
     <script src="./reminder-model.js"></script>
+    <script src="./operator-selection.js"></script>
     <script src="./renderer.js"></script>
     <script src="./workbench.js"></script>
   </body>

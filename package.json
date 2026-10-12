@@ -9,7 +9,8 @@
     "start": "electron .",
     "dist": "electron-builder --mac dmg",
     "dist:win": "electron-builder --win nsis --x64",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "dist:lpld:mac": "node scripts/build-lpld-mac.cjs"
   },
   "build": {
     "appId": "com.caoshiqi.desktoplappland",
@@ -20,18 +21,23 @@
     ],
     "files": [
       "src/**/*",
-      "资源/**/*",
+      "资源/Lappland/**/*",
+      "资源/App icon.ico",
+      "资源/UI/头像/头像-拉普兰德.png",
+      "资源/UI/头像/头像悬浮态.png",
+      "资源/UI/大图/大图样式-拉普兰德.png",
+      "资源/UI/icon-*.png",
       "package.json"
     ],
     "mac": {
       "forceCodeSigning": true,
-      "artifactName": "Lappy-beta-1.1.${ext}",
+      "artifactName": "Lappy-beta-lpld.${ext}",
       "target": [
         "dmg"
       ],
       "identity": "Ruizhi Cao (HB5RGH3NMR)",
-      "bundleVersion": "0.1.21",
-      "bundleShortVersion": "0.1.21",
+      "bundleVersion": "0.1.22",
+      "bundleShortVersion": "0.1.22",
       "notarize": true,
       "signIgnore": [
         ".*/Contents/Resources/app\\.asar$",
@@ -45,7 +51,7 @@
       "icon": "Lappy.icon"
     },
     "win": {
-      "artifactName": "Desktop-Lappland-beta-10.${ext}",
+      "artifactName": "Lappy-beta-lpld.${ext}",
       "target": [
         "nsis"
       ],

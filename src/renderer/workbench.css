@@ -21,7 +21,7 @@ body:not([data-view="home"]) .content { padding-top: 128px; }
 body:not([data-view="home"]) .theme-control { top: 26px; }
 #home-view { isolation: isolate; }
 .home-art { position: absolute; z-index: -1; inset: -60px -30px -25px -30px; overflow: hidden; border-radius: 18px; pointer-events: none; }
-.home-art::before { content: ''; position: absolute; width: 173%; aspect-ratio: 1; left: -30.7%; top: -11%; background: url('./assets/hero-source.png') center / cover no-repeat; }
+.home-art::before { content: ''; position: absolute; inset: 0; background-image: var(--operator-artwork); background-position: center 25%; background-size: cover; background-repeat: no-repeat; }
 .home-art::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 42% 51% at 49% 33%, transparent, #f8f3f2); }
 [data-appearance="dark"] .home-art { opacity: .33; }
 [data-appearance="dark"] .home-art::after { background: radial-gradient(ellipse 50% 64% at 49% 33%, rgba(16,27,44,.05), #101b2c); }

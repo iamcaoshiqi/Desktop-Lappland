@@ -39,189 +39,14 @@ function getResourceDir(...segments) {
   return path.join(__dirname, "..", "资源", ...segments);
 }
 
-const actionPresets = [
-  { id: "relax", name: "待机", label: "Relax", playback: "Loop" },
-  { id: "sit", name: "坐下", label: "Sit", playback: "Loop" },
-  { id: "sleep", name: "睡觉", label: "Sleep", playback: "Loop" },
-  { id: "interact", name: "互动", label: "Interact", playback: "2.53S" }
-];
-
-function getOperatorActions(filePrefix, playbackByActionId = {}) {
-  return actionPresets.map((action) => ({
-    ...action,
-    playback: playbackByActionId[action.id] || action.playback,
-    file: `${filePrefix}-${action.label}-x1.webm`
-  }));
-}
-
-const operators = [
-  {
-    id: "lappland-decadenza",
-    name: "荒芜拉普兰德",
-    subtitle: "Lappland the Decadenza",
-    avatarTitle: "荒芜拉普兰德",
-    avatarSubtitle: "",
-    category: "术士",
-    source: "Resources from PRTS.WIKI",
-    theme: "#7a1111",
-    themeSoft: "rgba(122, 17, 17, 0.14)",
-    assetDir: getResourceDir("Lappland the Decadenza"),
-    portraitFile: path.join("UI", "头像", "头像-荒芜拉普兰德.png"),
-    largeFile: path.join("UI", "大图", "大图样式-荒芜拉普兰德.png"),
-    bannerFile: path.join("UI", "详情", "详情-荒芜拉普兰德.png"),
-    actions: getOperatorActions("荒芜拉普兰德-默认-基建")
-  },
-  {
-    id: "lappland-humble",
-    name: "荒芜拉普兰德 无序的谦卑 VER.",
-    subtitle: "无序的谦卑 VER.",
-    avatarTitle: "荒芜拉普兰德",
-    avatarSubtitle: "无序的谦卑 VER.",
-    category: "术士",
-    source: "Resources from PRTS.WIKI",
-    theme: "#755a80",
-    themeSoft: "rgba(117, 90, 128, 0.18)",
-    assetDir: getResourceDir("Lappland the Decadenza-skin"),
-    portraitFile: path.join("UI", "头像", "头像-荒芜拉普兰德-skin.png"),
-    largeFile: path.join("UI", "大图", "大图样式-荒芜拉普兰德-无序的谦卑VER. .png"),
-    bannerFile: path.join("UI", "详情", "详情-荒芜拉普兰德-skin.png"),
-    actions: getOperatorActions("荒芜拉普兰德-无序的谦卑-基建")
-  },
-  {
-    id: "lappland",
-    name: "拉普兰德",
-    subtitle: "Lappland",
-    avatarTitle: "拉普兰德",
-    avatarSubtitle: "",
-    category: "近卫",
-    source: "Resources from PRTS.WIKI",
-    theme: "#444444",
-    themeSoft: "rgba(68, 68, 68, 0.14)",
-    assetDir: getResourceDir("Lappland"),
-    portraitFile: path.join("UI", "头像", "头像-拉普兰德.png"),
-    largeFile: path.join("UI", "大图", "大图样式-拉普兰德.png"),
-    bannerFile: path.join("UI", "详情", "详情-拉普兰德.png"),
-    actions: getOperatorActions("拉普兰德-默认-基建", { interact: "1.00S" })
-  },
-  {
-    id: "lappland-elegant-omen",
-    name: "拉普兰德 典雅噩兆 VER.",
-    subtitle: "典雅噩兆 VER.",
-    avatarTitle: "拉普兰德",
-    avatarSubtitle: "典雅噩兆 VER.",
-    category: "近卫",
-    source: "Resources from PRTS.WIKI",
-    theme: "#2D055A",
-    themeSoft: "rgba(45, 5, 90, 0.16)",
-    assetDir: getResourceDir("Lappland-skin"),
-    portraitFile: path.join("UI", "头像", "头像-拉普兰德-skin.png"),
-    largeFile: path.join("UI", "大图", "大图样式-拉普兰德-典雅鹅爪 VER..png"),
-    bannerFile: path.join("UI", "详情", "详情-拉普兰德-skin.png"),
-    actions: getOperatorActions("拉普兰德-典雅噩兆-基建", { interact: "3.00S" })
-  },
-  {
-    id: "shu",
-    name: "黍",
-    subtitle: "Shu",
-    avatarTitle: "黍",
-    avatarSubtitle: "",
-    category: "重装",
-    source: "Resources from PRTS.WIKI",
-    theme: "#815A00",
-    themeSoft: "rgba(129, 90, 0, 0.16)",
-    assetDir: getResourceDir("Shu"),
-    portraitFile: path.join("UI", "头像", "头像-黍.png"),
-    largeFile: path.join("UI", "大图", "大图样式-黍.png"),
-    bannerFile: path.join("UI", "详情", "详情-黍.png"),
-    actions: getOperatorActions("黍-默认-基建", { interact: "4.50S" })
-  },
-  {
-    id: "deepcolor",
-    name: "深海色",
-    subtitle: "Deepcolor",
-    avatarTitle: "深海色",
-    avatarSubtitle: "",
-    category: "辅助",
-    source: "Resources from PRTS.WIKI",
-    theme: "rgba(100, 36, 114, 0.81)",
-    themeSoft: "rgba(100, 36, 114, 0.14)",
-    assetDir: getResourceDir("Deepcolor"),
-    portraitFile: path.join("UI", "头像", "头像-深海色.png"),
-    largeFile: path.join("UI", "大图", "大图样式-深海色.png"),
-    bannerFile: path.join("UI", "详情", "详情-深海色.png"),
-    actions: getOperatorActions("深海色-默认-基建", { interact: "1.00S" })
-  },
-  {
-    id: "ptilopsis",
-    name: "白面鸮",
-    subtitle: "Ptilopsis",
-    avatarTitle: "白面鸮",
-    avatarSubtitle: "",
-    category: "医疗",
-    source: "Resources from PRTS.WIKI",
-    theme: "#16507A",
-    themeSoft: "rgba(22, 80, 122, 0.14)",
-    assetDir: getResourceDir("Ptilopsis"),
-    portraitFile: path.join("UI", "头像", "头像-白面鸮.png"),
-    largeFile: path.join("UI", "大图", "大图样式-白面鸮.png"),
-    bannerFile: path.join("UI", "详情", "详情-白面鸮.png"),
-    actions: getOperatorActions("白面鸮-默认-基建", { interact: "1.00S" })
-  },
-  {
-    id: "wisadel",
-    name: "维什戴尔",
-    subtitle: "Wis'adel",
-    avatarTitle: "维什戴尔",
-    avatarSubtitle: "",
-    category: "狙击",
-    source: "Resources from PRTS.WIKI",
-    theme: "#B00B0B",
-    themeSoft: "rgba(176, 11, 11, 0.14)",
-    assetDir: getResourceDir("Wis‘adel"),
-    portraitFile: path.join("UI", "头像", "头像-维什戴尔.png"),
-    largeFile: path.join("UI", "大图", "大图样式-维什戴尔.png"),
-    bannerFile: path.join("UI", "详情", "详情-维什戴尔.png"),
-    actions: getOperatorActions("维什戴尔-默认-基建", { interact: "4.30S" })
-  },
-  {
-    id: "ulpianus",
-    name: "乌尔比安",
-    subtitle: "Ulpianus",
-    avatarTitle: "乌尔比安",
-    avatarSubtitle: "",
-    category: "近卫",
-    source: "Resources from PRTS.WIKI",
-    theme: "#002561",
-    themeSoft: "rgba(0, 37, 97, 0.14)",
-    assetDir: getResourceDir("Ulpianus"),
-    portraitFile: path.join("UI", "头像", "头像-乌尔比安.png"),
-    largeFile: path.join("UI", "大图", "大图样式-乌尔比安.png"),
-    bannerFile: path.join("UI", "详情", "详情-乌尔比安.png"),
-    actions: getOperatorActions("乌尔比安-默认-基建")
-  },
-  {
-    id: "zuo-le",
-    name: "左乐",
-    subtitle: "Zuo Le",
-    avatarTitle: "左乐",
-    avatarSubtitle: "",
-    category: "近卫",
-    source: "Resources from PRTS.WIKI",
-    theme: "#FF4141",
-    themeSoft: "rgba(255, 65, 65, 0.14)",
-    assetDir: getResourceDir("Zuo Le"),
-    portraitFile: path.join("UI", "头像", "头像-左乐.png"),
-    largeFile: path.join("UI", "大图", "大图样式-左乐.png"),
-    bannerFile: path.join("UI", "详情", "详情-左乐.png"),
-    actions: getOperatorActions("左乐-默认-基建", { interact: "2.81S" })
-  }
-];
+const { createOperatorCatalog } = require('./operator-catalog');
+const operators = createOperatorCatalog(path.join(__dirname, '..'), getResourceDir());
 
 let managerWindow;
 let petWindow;
 let petMenuWindow;
 let tray;
-let selectedOperatorId = operators[0].id;
+let selectedOperatorId = "lappland";
 let selectedActionId = "relax";
 const preferencesPath = path.join(app.getPath("userData"), "appearance.json");
 let hasSavedPreferences = false;
@@ -287,19 +112,6 @@ writeLog("singleInstanceLock", { gotSingleInstanceLock });
 if (!gotSingleInstanceLock) {
   writeLog("singleInstanceLock:quit");
   app.quit();
-}
-
-function withAssetUrls(operator) {
-  return {
-    ...operator,
-    portraitSrc: pathToFileURL(getResourceDir(operator.portraitFile)).toString(),
-    largeSrc: pathToFileURL(getResourceDir(operator.largeFile)).toString(),
-    bannerSrc: pathToFileURL(getResourceDir(operator.bannerFile)).toString(),
-    actions: operator.actions.map((action) => ({
-      ...action,
-      src: pathToFileURL(path.join(operator.assetDir, action.file)).toString()
-    }))
-  };
 }
 
 function getSelectedOperator() {
@@ -717,9 +529,9 @@ ipcMain.on("manager:open-reminders", () => {
   else send();
 });
 ipcMain.handle("operators:get", () => ({
-  operators: operators.map(withAssetUrls),
+  operators,
   assets: {
-    avatarHover: pathToFileURL(getResourceDir("UI", "头像悬浮态.png")).toString(),
+    avatarHover: pathToFileURL(getResourceDir("UI", "头像", "头像悬浮态.png")).toString(),
     xiaohongshu: pathToFileURL(getResourceDir("UI", "icon-小红书.png")).toString(),
     gmail: pathToFileURL(getResourceDir("UI", "icon-gmail.png")).toString(),
     github: pathToFileURL(getResourceDir("UI", "icon-github.png")).toString()
