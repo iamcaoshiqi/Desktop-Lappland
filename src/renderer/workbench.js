@@ -1,7 +1,8 @@
 const appearanceQuery = matchMedia('(prefers-color-scheme: dark)');
 const appearanceKey = 'desktop-lappland:appearance';
 let appearance = localStorage.getItem(appearanceKey) || 'system';
-const homeOperatorId = 'lappland';
+const homeOperatorKey = 'desktop-lappland:home-operator';
+let homeOperatorId = localStorage.getItem(homeOperatorKey) || 'lappland';
 let feedbackTimeout;
 const focusSaved = loadJson('desktop-lappland:focus', {});
 let focusTimer = new FocusTimer(1500, focusSaved.timer);
@@ -71,7 +72,7 @@ function workbenchFeedback(message) {
   feedbackTimeout = setTimeout(() => { feedback.hidden = true; }, 5000);
 }
 function homeOperator() {
-  return operators.find(operator => operator.id === homeOperatorId) || operators[0];
+  return resolveHomeOperator(operators, homeOperatorId);
 }
 function renderWorkbenchReminders() {
   const today = formatDateValue(new Date());
@@ -106,6 +107,9 @@ function renderWorkbench() {
   document.querySelector('#home-greeting').textContent = hour < 12 ? '早上好，' : hour < 18 ? '下午好，' : '晚上好，';
   const operator = homeOperator();
   if (!operator) return;
+  homeOperatorId = operator.id;
+  localStorage.setItem(homeOperatorKey, homeOperatorId);
+  document.querySelector('.home-art').style.setProperty('--operator-artwork', `url("${operator.artworkSrc}")`);
   document.querySelector('#home-name').textContent = getAvatarTitle(operator);
   document.querySelector('#home-english').textContent = operator.subtitle;
   document.querySelector('#home-quote').textContent = operator.id === 'lappland'
@@ -122,6 +126,7 @@ function renderWorkbench() {
   for (const item of choices) {
     const button = document.createElement('button');
     button.className = 'home-portrait';
+    button.dataset.operatorId = item.id;
     button.setAttribute('aria-pressed', String(item.id === operator.id));
     const img = document.createElement('img');
     img.src = item.portraitSrc;
@@ -130,7 +135,9 @@ function renderWorkbench() {
     label.textContent = getAvatarTitle(item);
     button.append(img, label);
     button.addEventListener('click', () => {
-      showOperatorDetail(item.id, 'relax');
+      homeOperatorId = item.id;
+      renderWorkbench();
+      document.querySelector(`.home-portrait[data-operator-id="${item.id}"]`).focus();
     });
     portraits.append(button);
   }
@@ -202,7 +209,7 @@ endDialog.addEventListener('close', () => {
   renderFocus();
   workbenchFeedback('已结束本次专注');
 });
-document.body.dataset.view = 'home';
+setActiveView('home');
 renderFocus();
 setInterval(renderFocus, 1000);
 setInterval(renderWorkbenchReminders, 30000);

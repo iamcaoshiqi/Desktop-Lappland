@@ -44,7 +44,12 @@ function setActiveView(viewName) {
   document.body.dataset.view = viewName;
   if (viewName === 'home') renderWorkbench();
   if (viewName === 'reminders') renderReminders();
-  navItems.forEach(item=>item.classList.toggle('active',item.dataset.view === (['home','focus'].includes(viewName)?'operator':viewName)));
+  navItems.forEach(item => {
+    const active = item.dataset.view === (viewName === 'focus' ? 'home' : viewName);
+    item.classList.toggle('active', active);
+    if (active) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  });
   Object.entries(views).forEach(([name,view])=>view.classList.toggle('view-active',name===viewName));
 }
 function showOperatorList() {
@@ -104,15 +109,12 @@ function renderDetail() {
   $('#detail-skin').textContent=op.avatarSubtitle;
   $('#detail-skin').hidden=!op.avatarSubtitle;
   $('#operator-source').textContent=op.source;
-  operatorBanner.style.backgroundImage=`url("${op.bannerSrc||op.largeSrc}")`;
+  operatorBanner.style.backgroundImage=`url("${op.artworkSrc}")`;
   operatorBanner.classList.toggle('full-art',op.resourceId==='lappland');
   assetList.replaceChildren();
   for(const action of [...op.actions].sort((a,b)=>['relax','interact','sit','sleep'].indexOf(a.id)-['relax','interact','sit','sleep'].indexOf(b.id))) {
     const row=document.createElement('button');row.className='asset-row';row.dataset.actionId=action.id;
-    // Resolve preview art by resource identity, independently of the catalog ID.
-    const media=document.createElement(op.resourceId==='lappland'?'img':'video');
-    media.src=op.resourceId==='lappland'?`./assets/${action.id}.png`:action.src;
-    if(media.tagName==='VIDEO'){media.muted=true;media.preload='metadata';}else media.alt='';
+    const media=document.createElement('img');media.src=action.previewSrc;media.alt='';
     const copy=document.createElement('span');const name=document.createElement('strong');name.textContent=action.id==='relax'?'休闲':action.name;
     const label=document.createElement('small');label.textContent=action.label;copy.append(name,label);row.append(media,copy);
     row.onclick=()=>{selectedActionId=action.id;updatePreview();};assetList.append(row);
@@ -125,7 +127,7 @@ $('#preview-retry').onclick=()=>updatePreview();
 $('#back-to-list').onclick=showOperatorList;
 operatorSearch.addEventListener('input',renderOperatorGrid);
 for(const mode of ['large','avatar']) $(`#${mode}-list-mode`).onclick=()=>{listMode=mode;for(const m of ['large','avatar'])$(`#${m}-list-mode`).classList.toggle('active',m===mode);renderOperatorGrid();};
-navItems.forEach(item=>item.onclick=()=>setActiveView(item.dataset.view==='operator'?'home':item.dataset.view));
+navItems.forEach(item=>item.onclick=()=>item.dataset.view==='operator'?showOperatorList():setActiveView(item.dataset.view));
 $('#select-action').onclick=async event=>{
   const button=event.currentTarget;button.disabled=true;
   try{await window.desktopPet.showPet({operatorId:selectedOperatorId,actionId:selectedActionId});workbenchFeedback(`${getAvatarTitle(getSelectedOperator())}已设为桌宠`);}

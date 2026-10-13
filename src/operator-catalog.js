@@ -1,4 +1,5 @@
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const snapshot = require('./data/operator-catalog.json');
 
 // Only retain classifications already present in the application. Notion currently
@@ -42,4 +43,21 @@ function buildOperatorCatalog(resourceRoot) {
     }))
   }));
 }
-module.exports = { buildOperatorCatalog };
+function createOperatorCatalog(appRoot, resourceRoot = path.join(appRoot, '资源')) {
+  const url = (...parts) => pathToFileURL(path.join(...parts)).toString();
+  const previewRoot = path.join(appRoot, 'src', 'renderer', 'assets');
+  return buildOperatorCatalog(resourceRoot).map(entry => ({
+    ...entry,
+    resourceOperatorId: entry.resourceId,
+    portraitSrc: url(resourceRoot, entry.portraitFile),
+    largeSrc: url(previewRoot, 'lappland-full.png'),
+    bannerSrc: url(previewRoot, 'lappland-full.png'),
+    artworkSrc: url(previewRoot, 'lappland-full.png'),
+    actions: entry.actions.map(action => ({
+      ...action,
+      src: url(entry.assetDir, action.file),
+      previewSrc: url(previewRoot, action.id + '.png')
+    }))
+  }));
+}
+module.exports = { buildOperatorCatalog, createOperatorCatalog };

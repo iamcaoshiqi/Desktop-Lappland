@@ -4,25 +4,31 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const os = require('node:os');
 const root = path.resolve(__dirname, '..');
-const output = process.env.LAPPY_OUTPUT || path.join(root, 'work/workbench-check');
 const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lappy-workbench-'));
 const bootstrap = path.join(testDir, 'bootstrap.cjs');
-fs.mkdirSync(output, { recursive: true });
+const outputDir = process.env.LAPPY_TEST_OUTPUT || path.join(root, 'work/playwright');
+fs.mkdirSync(outputDir, { recursive: true });
 fs.writeFileSync(bootstrap, `const {app}=require('electron'); require('node:os').homedir=()=>${JSON.stringify(testDir)}; app.setPath('userData',${JSON.stringify(path.join(testDir, 'profile'))}); require(${JSON.stringify(root+'/src/main.js')});`);
 (async () => {
-const app = await electron.launch({executablePath:require('electron'),args:[...(process.platform==='linux'?['--no-sandbox','--disable-gpu']:[]),bootstrap]});
+const launchOptions = {
+ executablePath: process.env.LAPPY_EXECUTABLE || require('electron'),
+ args: [process.env.LAPPY_EXECUTABLE ? `--user-data-dir=${path.join(testDir, 'profile')}` : bootstrap, ...(process.env.LAPPY_TEST_NO_SANDBOX === '1' ? ['--no-sandbox'] : [])]
+};
+let app = await electron.launch(launchOptions);
 try {
  const page = await app.firstWindow();
  const errors=[];page.on('pageerror', e=>errors.push(e.message));
  app.on('window', window=>window.on('pageerror', error=>errors.push(error.message)));
  await page.waitForSelector('.home-portrait');
+ assert.deepEqual(await page.locator('.nav-item span').allTextContents(), ['首页','干员与时装','提醒','设置']);
+ assert.equal(await page.locator('.nav-item.active').getAttribute('data-view'),'home');
  await page.locator('.theme-control [data-theme-choice="light"]').click();
- await page.screenshot({path:output+'/workbench-light.png'});
+ await page.screenshot({path:outputDir+'/workbench-light.png'});
  console.log('initial', await page.locator('#home-view').isVisible(), await page.locator('.home-portrait').count());
  await page.locator('.theme-control [data-theme-choice="dark"]').click();
  await page.reload(); await page.waitForSelector('.home-portrait');
  assert.equal(await page.locator('html').getAttribute('data-appearance'),'dark');
- await page.screenshot({path:output+'/workbench-dark.png'});
+ await page.screenshot({path:outputDir+'/workbench-dark.png'});
  await page.locator('#focus-start').click();
  assert.equal(await page.locator('#focus-status').textContent(),'专注中');
  await page.locator('#focus-start').click();
@@ -31,13 +37,29 @@ try {
  assert.equal(await page.locator('#focus-status').textContent(),'已暂停');
  await page.locator('#focus-end').click();
  await page.locator('#focus-end-dialog button[value="end"]').click();
- await page.locator('#home-browse').click();
+ await page.locator('.nav-item[data-view="operator"]').click();
+ assert.ok(await page.locator('#operator-grid.large-mode').isVisible());
+ assert.equal(await page.locator('.nav-item.active').getAttribute('data-view'),'operator');
  assert.ok(await page.locator('#operator-list-page').isVisible());
  await page.locator('#operator-search').fill('no-such-operator');
  assert.equal(await page.locator('.operator-card').count(),0);
  await page.locator('#brand-home').click();
  await page.locator('.home-portrait').nth(2).click();
- assert.ok((await page.locator('#operator-banner').getAttribute('style')).includes('%E7%AB%8B%E7%BB%98_%E6%8B%89%E6%99%AE%E5%85%B0%E5%BE%B7_2.png'));
+ assert.ok(await page.locator('#home-view').isVisible());
+ assert.equal(await page.locator('#home-name').textContent(),'维什戴尔');
+ await page.reload(); await page.waitForSelector('.home-portrait');
+ assert.equal(await page.locator('#home-name').textContent(),'维什戴尔');
+ const homeArt=await page.locator('.home-art').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
+ assert.ok(homeArt.includes('lappland-full.png'));
+ await page.locator('#home-detail').click();
+ assert.equal(await page.locator('#detail-name').textContent(),'维什戴尔');
+ assert.equal(await page.locator('#operator-banner').evaluate(el=>getComputedStyle(el).backgroundImage),homeArt);
+ await page.locator('.nav-item[data-view="operator"]').click();
+ assert.ok(await page.locator('#operator-list-page').isVisible());
+ await page.locator('#operator-search').fill('');
+ await page.locator('.operator-card[data-operator-id="shu"]').click();
+ await page.locator('#brand-home').click();
+ assert.equal(await page.locator('#home-name').textContent(),'维什戴尔');
  await page.locator('#brand-home').click();
  await page.locator('#home-detail').click();
  assert.ok(await page.locator('#operator-detail-page').isVisible());
@@ -54,9 +76,9 @@ try {
  await page.locator('#sidebar-toggle').click();
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.getTitle()==='Lappy').setContentSize(1487,1058));
  await page.locator('.theme-control [data-theme-choice="light"]').click();
- await page.screenshot({path:output+'/workbench-light-large.png'});
+ await page.screenshot({path:outputDir+'/workbench-light-large.png'});
  await page.locator('.theme-control [data-theme-choice="dark"]').click();
- await page.screenshot({path:output+'/workbench-dark-large.png'});
+ await page.screenshot({path:outputDir+'/workbench-dark-large.png'});
  await page.locator('#home-all-reminders').click();
  await page.locator('#add-reminder').click();
  await page.locator('#reminder-content').fill('工作台验收提醒');
@@ -74,27 +96,30 @@ try {
   await page.locator(`.theme-control [data-theme-choice="${theme}"]`).click();
   await page.locator('#home-browse').click();
   await page.locator('#operator-search').fill('');
-  await page.screenshot({path:output+`/browse-${theme}.png`});
+  await page.screenshot({path:outputDir+`/browse-${theme}.png`});
   await page.locator('#avatar-list-mode').click();
   assert.equal(await page.locator('.operator-card').count(),21);
   await page.locator('#large-list-mode').click();
   await page.locator('.operator-card[data-operator-id="lappland"]').click();
   await page.waitForFunction(()=>[...document.querySelectorAll('#asset-list img')].every(img=>img.complete&&img.naturalWidth>0));
-  await page.screenshot({path:output+`/detail-${theme}.png`});
-  await page.locator('.asset-row[data-action-id="sit"]').click();
-  await page.waitForFunction(()=>document.querySelector('#preview-video').readyState>=2);
+  await page.screenshot({path:outputDir+`/detail-${theme}.png`});
+  for (const action of ['relax','interact','sit','sleep']) {
+   await page.locator(`.asset-row[data-action-id="${action}"]`).click();
+   await page.waitForFunction(()=>document.querySelector('#preview-video').readyState>=2);
+  }
   assert.ok(await page.locator('#action-preview').isVisible());
-  await page.locator('[data-view="reminders"]').click();
-  await page.screenshot({path:output+`/reminders-${theme}.png`});
-  await page.locator('[data-view="settings"]').click();
-  await page.screenshot({path:output+`/settings-${theme}.png`});
+  await page.locator('.nav-item[data-view="reminders"]').click();
+  assert.ok(await page.locator('#preview-video').evaluate(video=>video.paused));
+  await page.screenshot({path:outputDir+`/reminders-${theme}.png`});
+  await page.locator('.nav-item[data-view="settings"]').click();
+  await page.screenshot({path:outputDir+`/settings-${theme}.png`});
   await page.waitForFunction(()=>document.querySelector('.app-icon-row img').naturalWidth>0);
   await page.locator('#settings-top').uncheck();
   assert.equal((await page.evaluate(()=>window.desktopPet.getPreferences())).petAlwaysOnTop,false);
   await page.locator('#settings-top').check();
   await page.locator('#brand-home').click();
   await page.locator('#focus-settings').click();
-  await page.screenshot({path:output+`/focus-${theme}.png`});
+  await page.screenshot({path:outputDir+`/focus-${theme}.png`});
   await page.locator('#focus-page-start').click();
   assert.equal(await page.locator('#focus-page-status').textContent(),'剩余时间');
   await page.locator('#focus-page-start').click();
@@ -103,7 +128,7 @@ try {
   await page.locator('#focus-end-dialog button[value="end"]').click();
   await page.locator('#brand-home').click();
  }
- await page.locator('[data-view="reminders"]').click();
+ await page.locator('.nav-item[data-view="reminders"]').click();
  await page.locator('.reminder-item button').filter({hasText:'编辑'}).first().click();
  await page.locator('#reminder-content').fill('已修改验收提醒');
  await page.locator('#reminder-note').fill('保留详细内容');
@@ -112,7 +137,7 @@ try {
  await page.locator('.completion-toggle').first().click();
  assert.equal(await page.locator('#completed-count').textContent(),'01');
  await page.reload();await page.waitForSelector('.home-portrait');
- await page.locator('[data-view="reminders"]').click();
+ await page.locator('.nav-item[data-view="reminders"]').click();
  assert.equal(await page.locator('#completed-count').textContent(),'01');
  await page.locator('#reminder-content').fill('invalid');
  await page.locator('#reminder-date').fill('2020-01-01');
@@ -129,11 +154,11 @@ try {
  const menuPromise=app.waitForEvent('window');
  await pet.evaluate(()=>window.desktopPet.showPetMenu({left:150,top:60,width:150,height:200}));
  const menu=await menuPromise;await menu.waitForSelector('.pet-action');
- await menu.screenshot({path:output+'/pet-menu-dark.png'});
+ await menu.screenshot({path:outputDir+'/pet-menu-dark.png'});
  assert.equal(await menu.locator('html').getAttribute('data-appearance'),'dark');
  await page.evaluate(()=>window.desktopPet.setPreferences({appearance:'light'}));
  await menu.waitForFunction(()=>document.documentElement.dataset.appearance==='light');
- await menu.screenshot({path:output+'/pet-menu-light.png'});
+ await menu.screenshot({path:outputDir+'/pet-menu-light.png'});
  await page.evaluate(()=>window.desktopPet.setPreferences({appearance:'dark'}));
  await menu.waitForFunction(()=>document.documentElement.dataset.appearance==='dark');
  await menu.locator('.pet-action').filter({hasText:'睡觉'}).click();
@@ -141,10 +166,29 @@ try {
  await page.evaluate(()=>window.desktopPet.showReminder({content:'气泡验收',time:'19:00',operatorId:'lappland',actionId:'relax'}));
  await pet.waitForSelector('#reminder-bubble:not([hidden])');
  assert.equal(await pet.locator('#bubble-content').textContent(),'气泡验收');
- await pet.screenshot({path:output+'/pet-bubble-dark.png'});
+ await pet.screenshot({path:outputDir+'/pet-bubble-dark.png'});
  await pet.locator('#bubble-open').click();
  await page.waitForSelector('#reminders-view.view-active');
+ const catalog=await page.evaluate(()=>window.desktopPet.getOperators());
+ assert.ok(catalog.operators.every(op=>op.resourceOperatorId==='lappland'));
+ assert.ok(catalog.operators.every(op=>op.actions.every(action=>decodeURI(action.src).includes('/Lappland/拉普兰德-默认-基建-'))));
+ await page.evaluate(()=>localStorage.setItem('desktop-lappland:home-operator','removed-operator'));
+ await page.reload(); await page.waitForSelector('.home-portrait');
+ assert.equal(await page.locator('#home-name').textContent(),'拉普兰德');
+ const mediaLoaded=await page.evaluate(async () => {
+  const {operators}=await window.desktopPet.getOperators();
+  const urls=[...new Set(operators.flatMap(op=>[op.artworkSrc,op.portraitSrc,op.largeSrc,...op.actions.map(a=>a.previewSrc)]))];
+  return Promise.all(urls.map(src=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth>0);img.onerror=()=>resolve(false);img.src=src;})));
+ });
+ assert.ok(mediaLoaded.every(Boolean));
  assert.deepEqual(errors,[]);
+ await page.locator('.home-portrait[data-operator-id="shu"]').click();
+ await app.close();
+ app=await electron.launch(launchOptions);
+ const reopened=await app.firstWindow();
+ await reopened.waitForSelector('.home-portrait');
+ assert.equal(await reopened.locator('#home-name').textContent(),'黍');
+ assert.equal(await reopened.locator('.nav-item.active').getAttribute('data-view'),'home');
 
  console.log(JSON.stringify({passed:true,errors,assets},null,2));
 } finally {await app.close(); fs.rmSync(testDir, {recursive:true, force:true});}

@@ -26,7 +26,7 @@ fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').
       await page.locator(`#${mode}-list-mode`).click();
       assert.equal(await page.locator('.operator-card').count(), 21);
       for (const entry of snapshot.entries) {
-        const card = page.locator(`[data-operator-id="${entry.id}"]`);
+        const card = page.locator(`.operator-card[data-operator-id="${entry.id}"]`);
         assert.equal(await card.locator('strong').textContent(), entry.name);
         assert.equal(await card.locator('small').count(), entry.skin === 'default' ? 0 : 1);
         if (entry.skin !== 'default') assert.equal(await card.locator('small').textContent(), entry.skin);
@@ -64,15 +64,19 @@ fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').
       }
     }
     for (const entry of snapshot.entries) {
-      await page.locator(`[data-operator-id="${entry.id}"]`).click();
+      await page.locator(`.operator-card[data-operator-id="${entry.id}"]`).click();
       assert.equal(await page.locator('#detail-name').textContent(),entry.name);
       assert.equal(await page.locator('#detail-skin').isVisible(),entry.skin!=='default');
       assert.equal(await page.locator('#browse-outfits,.outfit-panel').count(),0);
-      const images = await page.locator('#asset-list img').evaluateAll(images=>images.map(img=>img.getAttribute('src')));
-      assert.deepEqual(images,['./assets/relax.png','./assets/interact.png','./assets/sit.png','./assets/sleep.png']);
+      const images = await page.locator('#asset-list img').evaluateAll(images=>images.map(img=>new URL(img.src).pathname.split('/').pop()));
+      assert.deepEqual(images,['relax.png','interact.png','sit.png','sleep.png']);
       await page.locator('#back-to-list').click();
     }
-    await page.locator('[data-operator-id="lappland_skin_ezdy"]').click();
+    await page.locator('.theme-control [data-theme-choice="light"]').click();
+    await page.locator('.operator-card[data-operator-id="lappland"]').click();
+    await page.screenshot({path:path.join(output,'detail-default-light.png')});
+    await page.locator('#back-to-list').click();
+    await page.locator('.operator-card[data-operator-id="lappland_skin_ezdy"]').click();
     for (const action of ['relax','interact','sit','sleep']) {
       await page.locator(`[data-action-id="${action}"]`).click();
       await page.waitForFunction(()=>document.querySelector('#preview-video').readyState>=2);

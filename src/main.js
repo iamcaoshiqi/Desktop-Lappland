@@ -39,14 +39,14 @@ function getResourceDir(...segments) {
   return path.join(__dirname, "..", "资源", ...segments);
 }
 
-const { buildOperatorCatalog } = require("./operator-catalog");
-const operators = buildOperatorCatalog(getResourceDir());
+const { createOperatorCatalog } = require('./operator-catalog');
+const operators = createOperatorCatalog(path.join(__dirname, '..'), getResourceDir());
 
 let managerWindow;
 let petWindow;
 let petMenuWindow;
 let tray;
-let selectedOperatorId = operators[0].id;
+let selectedOperatorId = "lappland";
 let selectedActionId = "relax";
 const preferencesPath = path.join(app.getPath("userData"), "appearance.json");
 let hasSavedPreferences = false;
@@ -112,19 +112,6 @@ writeLog("singleInstanceLock", { gotSingleInstanceLock });
 if (!gotSingleInstanceLock) {
   writeLog("singleInstanceLock:quit");
   app.quit();
-}
-
-function withAssetUrls(operator) {
-  return {
-    ...operator,
-    portraitSrc: pathToFileURL(getResourceDir(operator.portraitFile)).toString(),
-    largeSrc: pathToFileURL(getResourceDir(operator.largeFile)).toString(),
-    bannerSrc: pathToFileURL(getResourceDir(operator.bannerFile)).toString(),
-    actions: operator.actions.map((action) => ({
-      ...action,
-      src: pathToFileURL(path.join(operator.assetDir, action.file)).toString()
-    }))
-  };
 }
 
 function getSelectedOperator() {
@@ -542,9 +529,9 @@ ipcMain.on("manager:open-reminders", () => {
   else send();
 });
 ipcMain.handle("operators:get", () => ({
-  operators: operators.map(withAssetUrls),
+  operators,
   assets: {
-    avatarHover: pathToFileURL(getResourceDir("UI", "头像悬浮态.png")).toString(),
+    avatarHover: pathToFileURL(getResourceDir("UI", "头像", "头像悬浮态.png")).toString(),
     xiaohongshu: pathToFileURL(getResourceDir("UI", "icon-小红书.png")).toString(),
     gmail: pathToFileURL(getResourceDir("UI", "icon-gmail.png")).toString(),
     github: pathToFileURL(getResourceDir("UI", "icon-github.png")).toString()

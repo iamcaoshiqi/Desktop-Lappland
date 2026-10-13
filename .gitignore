@@ -4,3 +4,5 @@ dist/
 .codebase-memory/
 .DS_Store
 *.swp
+work/
+output/
