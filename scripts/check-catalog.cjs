@@ -1,0 +1,97 @@
+const { _electron: electron } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const os = require('node:os');
+const root = path.resolve(__dirname, '..');
+const output = process.env.LAPPY_OUTPUT || path.join(root, 'work/catalog-check');
+const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lappy-catalog-'));
+const snapshot = require('../src/data/operator-catalog.json');
+fs.mkdirSync(output, { recursive: true });
+const bootstrap = path.join(testDir, 'bootstrap.cjs');
+fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').homedir=()=>${JSON.stringify(testDir)};app.setPath('userData',${JSON.stringify(path.join(testDir,'profile'))});require(${JSON.stringify(root+'/src/main.js')});`);
+(async () => {
+  const app = await electron.launch({ executablePath: require('electron'), args: [...(process.platform === 'linux' ? ['--no-sandbox','--disable-gpu'] : []), bootstrap] });
+  const errors = [];
+  app.on('window', page => page.on('pageerror', error => errors.push(error.message)));
+  try {
+    const page = await app.firstWindow();
+    page.on('pageerror', error => errors.push(error.message));
+    await page.waitForSelector('.home-portrait');
+    const data = await page.evaluate(() => window.desktopPet.getOperators());
+    assert.equal(data.operators.length, 21);
+    assert.deepEqual(data.operators.map(op => op.id), snapshot.entries.map(op => op.id));
+    await page.locator('#home-browse').click();
+    for (const mode of ['large', 'avatar']) {
+      await page.locator(`#${mode}-list-mode`).click();
+      assert.equal(await page.locator('.operator-card').count(), 21);
+      for (const entry of snapshot.entries) {
+        const card = page.locator(`[data-operator-id="${entry.id}"]`);
+        assert.equal(await card.locator('strong').textContent(), entry.name);
+        assert.equal(await card.locator('small').count(), entry.skin === 'default' ? 0 : 1);
+        if (entry.skin !== 'default') assert.equal(await card.locator('small').textContent(), entry.skin);
+      }
+    }
+    await page.locator('#large-list-mode').click();
+    for (const [query,id] of [['寰宇独奏','amiya_skin_hydz'],['clementia','clementia'],['典雅噩兆','lappland_skin_ezdy'],["Wis'adel",'wisadel']]) {
+      await page.locator('#operator-search').fill(query);
+      assert.equal(await page.locator('.operator-card').count(), 1);
+      assert.equal(await page.locator('.operator-card').getAttribute('data-operator-id'), id);
+    }
+    await page.locator('#operator-search').fill('no-such-operator');
+    await page.locator('.empty-state button').click();
+    assert.equal(await page.locator('.operator-card').count(),21);
+    await page.getByRole('button',{name:'未分类',exact:true}).click();
+    assert.equal(await page.locator('.operator-card').count(),11);
+    await page.getByRole('button',{name:'全部',exact:true}).click();
+
+    for (const [width,height] of [[1487,1058],[1020,740]]) {
+      await app.evaluate(({BrowserWindow},{width,height}) => BrowserWindow.getAllWindows().find(w=>w.getTitle()==='Lappy').setContentSize(width,height),{width,height});
+      for (const theme of ['light','dark']) {
+        await page.locator(`.theme-control [data-theme-choice="${theme}"]`).click();
+        await page.locator('#operator-view').evaluate(el=>el.scrollTop=0);
+        await page.screenshot({path:path.join(output,`catalog-${theme}-${width}.png`)});
+        const cards = await page.locator('.operator-card').evaluateAll(cards=>cards.map(card=>({height:card.getBoundingClientRect().height,overflow:card.scrollWidth>card.clientWidth+2})));
+        assert.ok(cards.every(card=>!card.overflow));
+        assert.ok(cards.every(card=>Math.abs(card.height-cards[0].height)<2));
+        if (width===1487 && theme==='light') {
+          await page.locator('.operator-card').first().scrollIntoViewIfNeeded();
+          await page.waitForFunction(()=>[...document.querySelectorAll('.operator-card img')].slice(0,3).every(img=>img.complete&&img.naturalWidth>0));
+          const first = await page.locator('.operator-card').nth(0).boundingBox();
+          const second = await page.locator('.operator-card').nth(1).boundingBox();
+          await page.screenshot({path:path.join(output,'catalog-pair.png'),clip:{x:first.x,y:first.y,width:second.x+second.width-first.x,height:first.height}});
+        }
+      }
+    }
+    for (const entry of snapshot.entries) {
+      await page.locator(`[data-operator-id="${entry.id}"]`).click();
+      assert.equal(await page.locator('#detail-name').textContent(),entry.name);
+      assert.equal(await page.locator('#detail-skin').isVisible(),entry.skin!=='default');
+      assert.equal(await page.locator('#browse-outfits,.outfit-panel').count(),0);
+      const images = await page.locator('#asset-list img').evaluateAll(images=>images.map(img=>img.getAttribute('src')));
+      assert.deepEqual(images,['./assets/relax.png','./assets/interact.png','./assets/sit.png','./assets/sleep.png']);
+      await page.locator('#back-to-list').click();
+    }
+    await page.locator('[data-operator-id="lappland_skin_ezdy"]').click();
+    for (const action of ['relax','interact','sit','sleep']) {
+      await page.locator(`[data-action-id="${action}"]`).click();
+      await page.waitForFunction(()=>document.querySelector('#preview-video').readyState>=2);
+      assert.equal(await page.locator('#preview-retry').isVisible(),false);
+    }
+    for (const theme of ['light','dark']) {
+      await page.locator(`.theme-control [data-theme-choice="${theme}"]`).click();
+      await page.screenshot({path:path.join(output,`detail-${theme}.png`)});
+    }
+    const petWindow = app.waitForEvent('window');
+    await page.locator('#select-action').click();
+    const pet = await petWindow;
+    await page.waitForFunction(()=>document.querySelector('#workbench-feedback').textContent.includes('已设为桌宠'));
+    const selected = await page.evaluate(()=>window.desktopPet.getOperators());
+    assert.equal(selected.selectedOperatorId,'lappland_skin_ezdy');
+    assert.equal(selected.selectedActionId,'sleep');
+    await pet.waitForURL('**/pet/pet.html?**');
+    await pet.waitForFunction(()=>document.querySelector('video')?.readyState>=2);
+    assert.deepEqual(errors,[]);
+    console.log('PASS: 21 identities; both list modes; default/skin labels; name/skin/ID search; filters; 21 detail pages; 4 real videos; skin pet selection; light/dark at 2 sizes; no page errors.');
+  } finally { await app.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -17,12 +17,21 @@ input::placeholder,textarea::placeholder { color:var(--wb-muted); }
 .category-tabs { display:flex;gap:6px;flex-wrap:wrap;margin-bottom:24px; }
 .operator-grid { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;align-content:start; }
 .operator-card { padding:0;border:1px solid var(--wb-border);border-radius:16px;overflow:hidden;background:var(--wb-glass);box-shadow:var(--wb-shadow);text-align:left;min-width:0; }
-.operator-card>img { display:block;width:100%;aspect-ratio:1;object-fit:cover; }
+.operator-art { display:block;overflow:hidden; }
+.operator-art>img { display:block;width:100%;aspect-ratio:1;object-fit:cover; }
 .operator-copy { display:flex;flex-direction:column;gap:8px;padding:18px; }
 .operator-copy strong { font-size:16px; }
 .operator-copy small { font-size:12px;color:var(--wb-muted);line-height:1.5; }
 .operator-card:hover { border-color:var(--wb-accent); }
-.operator-grid.avatar-mode .operator-card>img { object-fit:contain;height:140px;padding:20px; }
+.operator-grid.avatar-mode .operator-art>img { object-fit:contain;height:140px;padding:20px; }
+.operator-grid.large-mode { grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px; }
+.large-mode .operator-card { border-radius:12px;background:var(--wb-surface);box-shadow:none; }
+.large-mode .operator-art { position:relative;aspect-ratio:5/7;background:var(--wb-bg); }
+.large-mode .operator-art>img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:47% 25%;transform:scale(2.5);transform-origin:47% 15%; }
+.large-mode .operator-copy { min-height:100px;padding:18px 20px;gap:8px; }
+.large-mode .operator-copy strong { font-size:22px;line-height:1.4;font-weight:700; }
+.large-mode .operator-copy small { font-size:14px;line-height:1.5; }
+.operator-copy strong,.operator-copy small { overflow-wrap:anywhere; }
 .empty-state { grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--wb-muted); }
 .empty-state h2 { color:var(--wb-text);font-size:22px; }
 .empty-state p { line-height:1.8; }
@@ -31,10 +40,9 @@ input::placeholder,textarea::placeholder { color:var(--wb-muted); }
 .detail-heading p:last-child { margin:0;font:400 30px/1.5 'Noto Serif SC','Songti SC',serif;color:var(--wb-muted); }
 .detail-art { position:absolute;inset:10px 0 0;background-size:contain;background-position:center;background-repeat:no-repeat;z-index:-1; }
 .detail-art.full-art { inset:auto;left:11%;top:-90px;width:82%;aspect-ratio:970/983;background-size:contain;background-position:center; }
-.outfit-panel { position:absolute;top:130px;right:0;width:230px; }
-.outfit-panel h2 { font-size:18px; }
-.outfit-panel p { color:var(--wb-muted);font-size:14px;line-height:1.8; }
-.outfit-panel .source { font-size:11px;margin-top:22px; }
+#detail-skin { margin:0 0 10px;color:var(--wb-muted);font-size:18px; }
+.detail-footer { align-items:center;justify-content:space-between;gap:20px; }
+.detail-footer .source { color:var(--wb-muted);font-size:11px; }
 .action-panel { position:relative; }
 .asset-list { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding:0 6%; }
 .asset-row { display:flex;align-items:center;justify-content:center;gap:16px;min-width:0;min-height:137px;background:var(--wb-glass);border:1px solid var(--wb-border);border-radius:12px;padding:18px;text-align:left; }
@@ -114,11 +122,11 @@ input[type="checkbox"][role="switch"]:checked::after { transform:translateX(18px
  .category-tabs { gap:4px;margin-bottom:16px; }
  .category-tab,.view-toggle button { font-size:12px;padding:9px 14px; }
  .operator-grid { gap:14px; }
+ .operator-grid.large-mode { grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px; }
  .operator-copy { padding:12px;gap:6px; }
  .operator-copy strong { font-size:13px; }.operator-copy small { font-size:10px; }
  .detail-stage { height:350px; }.detail-heading { padding:32px 20px; }.detail-heading p:last-child { font-size:24px; }
- .detail-art.full-art { top:-60px; }.outfit-panel { width:170px;top:65px; }
- .outfit-panel h2 { font-size:15px; }.outfit-panel p { font-size:12px; }.outfit-panel .source { font-size:10px;margin-top:15px; }
+ .detail-art.full-art { top:-60px; }
  .asset-list { padding:0 3%;gap:14px; }.asset-row { min-height:96px;padding:10px;gap:10px; }
  .asset-row img,.asset-row video { width:54px;height:70px; }.asset-row strong { font-size:12px; }.asset-row small { font-size:10px; }
  .reminder-columns { grid-template-columns:minmax(0,1.65fr) minmax(250px,1fr);gap:18px; }

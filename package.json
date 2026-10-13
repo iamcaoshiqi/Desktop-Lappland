@@ -25,7 +25,7 @@
     ],
     "mac": {
       "forceCodeSigning": true,
-      "artifactName": "Lappy-beta-1.1.${ext}",
+      "artifactName": "Lappy-beta-lpld-v2.${ext}",
       "target": [
         "dmg"
       ],
@@ -45,7 +45,7 @@
       "icon": "Lappy.icon"
     },
     "win": {
-      "artifactName": "Desktop-Lappland-beta-10.${ext}",
+      "artifactName": "Lappy-beta-lpld-v2.${ext}",
       "target": [
         "nsis"
       ],

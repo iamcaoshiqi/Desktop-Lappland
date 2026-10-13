@@ -1,4 +1,4 @@
-const categories = ['全部','先锋','近卫','狙击','重装','医疗','辅助','术士','特种'];
+const categories = ['全部','先锋','近卫','狙击','重装','医疗','辅助','术士','特种','未分类'];
 const storageKeys = { reminders:'desktop-lappland:reminders', hideExpired:'desktop-lappland:hide-expired' };
 const $ = selector => document.querySelector(selector);
 const views = Object.fromEntries(['home','operator','reminders','settings','focus'].map(name=>[name,$(`#${name}-view`)]));
@@ -69,7 +69,7 @@ function renderCategoryTabs() {
 }
 function renderOperatorGrid() {
   const keyword=operatorSearch.value.trim().toLowerCase();
-  const filtered=operators.filter(op=>(selectedCategory==='全部'||op.category===selectedCategory)&&(!keyword||`${op.name} ${op.subtitle}`.toLowerCase().includes(keyword)));
+  const filtered=operators.filter(op=>(selectedCategory==='全部'||op.category===selectedCategory)&&(!keyword||`${op.name} ${op.id} ${op.subtitle} ${op.avatarSubtitle}`.toLowerCase().includes(keyword)));
   operatorGrid.className=`operator-grid ${listMode}-mode`;
   operatorGrid.replaceChildren();
   if (!filtered.length) {
@@ -81,10 +81,12 @@ function renderOperatorGrid() {
   for (const op of filtered) {
     const card=document.createElement('button');card.className='operator-card';card.dataset.operatorId=op.id;
     const img=document.createElement('img');img.src=listMode==='avatar'?op.portraitSrc:op.largeSrc;img.alt='';img.loading='lazy';
+    const art=document.createElement('span');art.className='operator-art';art.append(img);
     const copy=document.createElement('span');copy.className='operator-copy';
     const title=document.createElement('strong');title.textContent=getAvatarTitle(op);
-    const subtitle=document.createElement('small');subtitle.textContent=`${op.category} · ${op.avatarSubtitle||'默认时装'}`;
-    copy.append(title,subtitle);card.append(img,copy);card.onclick=()=>showOperatorDetail(op.id);operatorGrid.append(card);
+    copy.append(title);
+    if(op.avatarSubtitle){const subtitle=document.createElement('small');subtitle.textContent=op.avatarSubtitle;copy.append(subtitle);}
+    card.append(art,copy);card.onclick=()=>showOperatorDetail(op.id);operatorGrid.append(card);
   }
 }
 function updatePreview(show=true) {
@@ -98,15 +100,18 @@ function updatePreview(show=true) {
 function renderDetail() {
   const op=getSelectedOperator();if(!op) return;
   $('#detail-name').textContent=getAvatarTitle(op);$('#detail-english').textContent=op.subtitle;
-  $('#detail-outfit').textContent=op.avatarSubtitle||'默认时装';$('#operator-source').textContent=op.source;
-  operatorBanner.style.backgroundImage=`url("${op.id==='lappland'?'./assets/lappland-full.png':op.bannerSrc||op.largeSrc}")`;
-  operatorBanner.classList.toggle('full-art',op.id==='lappland');
+  $('#detail-english').hidden=!op.subtitle;
+  $('#detail-skin').textContent=op.avatarSubtitle;
+  $('#detail-skin').hidden=!op.avatarSubtitle;
+  $('#operator-source').textContent=op.source;
+  operatorBanner.style.backgroundImage=`url("${op.bannerSrc||op.largeSrc}")`;
+  operatorBanner.classList.toggle('full-art',op.resourceId==='lappland');
   assetList.replaceChildren();
   for(const action of [...op.actions].sort((a,b)=>['relax','interact','sit','sleep'].indexOf(a.id)-['relax','interact','sit','sleep'].indexOf(b.id))) {
     const row=document.createElement('button');row.className='asset-row';row.dataset.actionId=action.id;
-    // The selected character's own animation is used for dynamic catalog entries.
-    const media=document.createElement(op.id==='lappland'?'img':'video');
-    media.src=op.id==='lappland'?`./assets/${action.id}.png`:action.src;
+    // Resolve preview art by resource identity, independently of the catalog ID.
+    const media=document.createElement(op.resourceId==='lappland'?'img':'video');
+    media.src=op.resourceId==='lappland'?`./assets/${action.id}.png`:action.src;
     if(media.tagName==='VIDEO'){media.muted=true;media.preload='metadata';}else media.alt='';
     const copy=document.createElement('span');const name=document.createElement('strong');name.textContent=action.id==='relax'?'休闲':action.name;
     const label=document.createElement('small');label.textContent=action.label;copy.append(name,label);row.append(media,copy);
@@ -117,7 +122,6 @@ function renderDetail() {
 previewVideo.addEventListener('loadeddata',()=>{$('#preview-status').textContent=`${getSelectedAction()?.name||''} · 动作预览`;});
 previewVideo.addEventListener('error',()=>{$('#action-preview').hidden=false;$('#preview-status').textContent='动作资源加载失败，请重试。';$('#preview-retry').hidden=false;});
 $('#preview-retry').onclick=()=>updatePreview();
-$('#browse-outfits').onclick=()=>{operatorSearch.value=getAvatarTitle(getSelectedOperator()).replace('荒芜','');selectedCategory='全部';renderCategoryTabs();showOperatorList();};
 $('#back-to-list').onclick=showOperatorList;
 operatorSearch.addEventListener('input',renderOperatorGrid);
 for(const mode of ['large','avatar']) $(`#${mode}-list-mode`).onclick=()=>{listMode=mode;for(const m of ['large','avatar'])$(`#${m}-list-mode`).classList.toggle('active',m===mode);renderOperatorGrid();};
@@ -197,8 +201,7 @@ window.desktopPet.onOpenOperatorDetail(selection=>showOperatorDetail(selection.o
 window.desktopPet.onOpenReminders(()=>setActiveView('reminders'));
 resetReminderForm();
 window.desktopPet.getOperators().then(data=>{
-  const order=['lappland','lappland-decadenza','wisadel','shu','ulpianus','zuo-le','ptilopsis','deepcolor','lappland-elegant-omen','lappland-humble'];
-  operators=[...data.operators].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));uiAssets=data.assets||{};selectedOperatorId=data.selectedOperatorId;selectedActionId=data.selectedActionId||'relax';
+  operators=data.operators;uiAssets=data.assets||{};selectedOperatorId=data.selectedOperatorId;selectedActionId=data.selectedActionId||'relax';
   renderCategoryTabs();renderOperatorGrid();renderWorkbench();renderReminders();
   checkTriggeredReminders();setInterval(checkTriggeredReminders,1000);setInterval(renderReminders,30000);
 }).catch(()=>workbenchFeedback('干员资源加载失败，请重新打开主面板。'));

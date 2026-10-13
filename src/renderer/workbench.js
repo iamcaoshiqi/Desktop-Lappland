@@ -112,7 +112,7 @@ function renderWorkbench() {
     ? '哟，博士。\n就算我把武器带进这里，你也会原谅我的对吧。' : `${getAvatarTitle(operator)}，准备好陪伴博士。`;
   const portraits = document.querySelector('#home-portraits');
   portraits.replaceChildren();
-  const ids = ['lappland', 'lappland-decadenza', 'wisadel', 'shu', 'ulpianus'];
+  const ids = ['lappland', 'splappland', 'wisadel', 'shu', 'ulpianus'];
   const choices = ids.map(id => operators.find(item => item.id === id)).filter(Boolean);
   // Fall back to the real catalog when an operator is not installed.
   for (const item of operators) {
