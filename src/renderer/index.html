@@ -13,14 +13,12 @@
     <main class="app-shell">
       <aside class="sidebar">
         <button id="sidebar-toggle" class="sidebar-toggle" aria-label="收起侧栏" aria-expanded="true"><img src="./assets/menu.svg" alt=""></button>
-        <button id="brand-home" class="brand-mini" aria-label="返回首页">LAPPY</button>
         <nav class="nav-list" aria-label="主导航">
           <button class="nav-item active" data-view="home" type="button" aria-current="page"><img src="./assets/home.svg" alt=""><span>首页</span></button>
           <button class="nav-item" data-view="operator" type="button"><img src="./assets/user.svg" alt=""><span>干员与时装</span></button>
           <button class="nav-item" data-view="reminders" type="button"><img src="./assets/bell.svg" alt=""><span>提醒</span></button>
           <button class="nav-item" data-view="settings" type="button"><img src="./assets/settings.svg" alt=""><span>设置</span></button>
         </nav>
-        <p class="sidebar-bottom" id="theme-caption"></p>
       </aside>
 
       <section class="content">
@@ -59,14 +57,14 @@
             <div class="detail-stage"><div id="operator-banner" class="detail-art" aria-hidden="true"></div>
               <header class="detail-heading"><p class="eyebrow">DETAIL / 干员与时装</p><h1 id="detail-name"></h1><p id="detail-skin" hidden></p><p id="detail-english"></p></header>
             </div>
-            <section class="wb-panel action-panel"><header><h2>动作列表</h2><span class="badge">选择后预览动作</span></header><div id="asset-list" class="asset-list"></div><div class="action-preview" id="action-preview" hidden><video id="preview-video" autoplay muted playsinline></video><p id="preview-status" role="status"></p><button id="preview-retry" class="wb-button small" hidden>重新加载</button></div></section>
+            <section class="wb-panel action-panel"><header><h2>动作列表</h2></header><div id="asset-list" class="asset-list"></div><div class="action-preview" id="action-preview" hidden><video id="preview-video" autoplay muted playsinline></video><p id="preview-status" role="status"></p><button id="preview-retry" class="wb-button small" hidden>重新加载</button></div></section>
             <footer class="home-footer detail-footer"><p id="operator-source" class="source"></p><button id="select-action" class="wb-button primary">设为桌宠</button></footer>
           </section>
         </section>
         <section class="view" id="reminders-view">
           <div class="reminders-art" aria-hidden="true"></div>
           <header class="page-heading"><p class="eyebrow">REMINDERS / 日程与陪伴</p><h1>提醒</h1><div class="reminder-stats"><div class="wb-panel"><strong id="pending-count">0</strong><span>今日待办</span></div><div class="wb-panel"><strong id="completed-count">0</strong><span>已完成</span></div></div></header>
-          <div class="reminder-columns"><section class="wb-panel reminder-list-panel"><header><h2>提醒列表</h2><span class="badge" id="reminder-count"></span></header><div id="reminder-list" class="reminder-list"></div><p class="helper">每日提醒的完成状态仅针对今天，明天按原时间再次提醒。</p><button id="add-reminder" class="wb-link">新增事项</button></section>
+          <div class="reminder-columns"><section class="wb-panel reminder-list-panel"><header><h2>提醒列表</h2></header><div id="reminder-list" class="reminder-list"></div></section>
           <form id="reminder-form" class="wb-panel reminder-form" novalidate><header><h2 id="reminder-form-title">新增事项</h2><button id="cancel-reminder-edit" type="button" class="wb-link" hidden>取消编辑</button></header><p class="wb-muted">设置内容、时间与重复规则</p>
             <label>提醒事项标题<input id="reminder-content" maxlength="120" placeholder="例如：领取每日任务奖励" aria-describedby="reminder-content-error"><small id="reminder-content-error" class="field-error"></small></label>
             <label>补充内容 · 可选<textarea id="reminder-note" maxlength="500" placeholder="写下需要记住的细节" rows="3"></textarea></label>

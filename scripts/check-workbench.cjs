@@ -43,7 +43,7 @@ try {
  assert.ok(await page.locator('#operator-list-page').isVisible());
  await page.locator('#operator-search').fill('no-such-operator');
  assert.equal(await page.locator('.operator-card').count(),0);
- await page.locator('#brand-home').click();
+ await page.locator('.nav-item[data-view="home"]').click();
  await page.locator('.home-portrait').nth(2).click();
  assert.ok(await page.locator('#home-view').isVisible());
  assert.equal(await page.locator('#home-name').textContent(),'维什戴尔');
@@ -58,12 +58,12 @@ try {
  assert.ok(await page.locator('#operator-list-page').isVisible());
  await page.locator('#operator-search').fill('');
  await page.locator('.operator-card[data-operator-id="shu"]').click();
- await page.locator('#brand-home').click();
+ await page.locator('.nav-item[data-view="home"]').click();
  assert.equal(await page.locator('#home-name').textContent(),'维什戴尔');
- await page.locator('#brand-home').click();
+ await page.locator('.nav-item[data-view="home"]').click();
  await page.locator('#home-detail').click();
  assert.ok(await page.locator('#operator-detail-page').isVisible());
- await page.locator('#brand-home').click();
+ await page.locator('.nav-item[data-view="home"]').click();
  const petWindow = app.waitForEvent('window');
  await page.locator('#home-show-pet').click();
  await petWindow;
@@ -80,11 +80,10 @@ try {
  await page.locator('.theme-control [data-theme-choice="dark"]').click();
  await page.screenshot({path:outputDir+'/workbench-dark-large.png'});
  await page.locator('#home-all-reminders').click();
- await page.locator('#add-reminder').click();
  await page.locator('#reminder-content').fill('工作台验收提醒');
  await page.locator('#reminder-repeat').selectOption('daily');
  await page.locator('#reminder-form button[type="submit"]').click();
- await page.locator('#brand-home').click();
+ await page.locator('.nav-item[data-view="home"]').click();
  assert.ok((await page.locator('#home-reminders').textContent()).includes('工作台验收提醒'));
  await page.locator('.theme-control [data-theme-choice="system"]').click();
  await page.emulateMedia({colorScheme:'light'});
@@ -117,7 +116,7 @@ try {
   await page.locator('#settings-top').uncheck();
   assert.equal((await page.evaluate(()=>window.desktopPet.getPreferences())).petAlwaysOnTop,false);
   await page.locator('#settings-top').check();
-  await page.locator('#brand-home').click();
+  await page.locator('.nav-item[data-view="home"]').click();
   await page.locator('#focus-settings').click();
   await page.screenshot({path:outputDir+`/focus-${theme}.png`});
   await page.locator('#focus-page-start').click();
@@ -126,7 +125,7 @@ try {
   assert.equal(await page.locator('#focus-page-status').textContent(),'已暂停');
   await page.locator('#focus-page-end').click();
   await page.locator('#focus-end-dialog button[value="end"]').click();
-  await page.locator('#brand-home').click();
+  await page.locator('.nav-item[data-view="home"]').click();
  }
  await page.locator('.nav-item[data-view="reminders"]').click();
  await page.locator('.reminder-item button').filter({hasText:'编辑'}).first().click();

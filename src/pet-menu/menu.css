@@ -11,7 +11,7 @@ button:focus-visible,input:focus-visible { outline:2px solid var(--wb-accent);ou
 .pet-action-label { display:none; }
 .pet-action.active .pet-action-label { display:inline;font-size:12px; }
 .pet-dot { display:none; }
-.pet-setting { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;min-height:45px;font-size:13px;font-weight:600; }
+.pet-setting { padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;min-height:45px;font-size:13px;font-weight:600; }
 .pet-toggle { position:relative;display:flex;width:40px;height:24px; }
 .pet-toggle input { position:absolute;inset:0;opacity:0;margin:0;cursor:pointer; }
 .pet-toggle>span { width:40px;height:24px;border:1px solid var(--wb-border);border-radius:24px;background:var(--wb-field);pointer-events:none; }

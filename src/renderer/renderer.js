@@ -140,9 +140,8 @@ function renderReminders() {
   $('#pending-count').textContent=String(dailyItems.filter(item=>!ReminderModel.isCompleted(item,now)).length).padStart(2,'0');
   $('#completed-count').textContent=String(dailyItems.filter(item=>ReminderModel.isCompleted(item,now)).length).padStart(2,'0');
   const visible=reminders.filter(item=>!hideExpiredToggle.checked||!getReminderMeta(item).expired).sort((a,b)=>Number(ReminderModel.isCompleted(a,now))-Number(ReminderModel.isCompleted(b,now))||a.time.localeCompare(b.time));
-  $('#reminder-count').textContent=`${visible.length} 条事项`;
   const list=$('#reminder-list');list.replaceChildren();
-  if(!visible.length){const empty=document.createElement('div');empty.className='empty-state';empty.innerHTML='<h2>暂无提醒</h2><p>把需要记住的小事留在这里。</p>';list.append(empty);}
+  if(!visible.length){const empty=document.createElement('div');empty.className='empty-state';empty.innerHTML='<h2>暂无提醒</h2>';list.append(empty);}
   for(const item of visible){
     const done=ReminderModel.isCompleted(item,now);const row=document.createElement('article');row.className=`reminder-item ${done?'done':''}`;
     const toggle=document.createElement('button');toggle.className='completion-toggle';toggle.textContent=done?'✓':'';toggle.setAttribute('aria-label',`${done?'恢复':'完成'} ${item.content}`);toggle.setAttribute('aria-pressed',String(done));
@@ -167,7 +166,6 @@ function editReminder(item){
 }
 $('#reminder-repeat').onchange=()=>{$('#reminder-date-field').hidden=$('#reminder-repeat').value==='daily';};
 $('#cancel-reminder-edit').onclick=resetReminderForm;
-$('#add-reminder').onclick=()=>{resetReminderForm();$('#reminder-content').focus();};
 $('#reminder-form').onsubmit=event=>{
   event.preventDefault();clearReminderErrors();
   const old=reminders.find(item=>item.id===editingReminderId);

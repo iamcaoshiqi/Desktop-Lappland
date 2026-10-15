@@ -15,7 +15,6 @@ function applyAppearance() {
   document.querySelectorAll('[data-theme-choice]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.themeChoice === appearance));
   });
-  document.querySelector('#theme-caption').textContent = `${appearance === 'system' ? '跟随系统' : '固定主题'}\n${dark ? '夜半 · Dark' : '临光 · Light'}`;
 }
 document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => {
   appearance = button.dataset.themeChoice;
@@ -144,7 +143,6 @@ function renderWorkbench() {
   document.querySelector('#home-show-pet').disabled = false;
   renderWorkbenchReminders();
 }
-document.querySelector('#brand-home').addEventListener('click', () => setActiveView('home'));
 document.querySelector('#home-browse').addEventListener('click', showOperatorList);
 document.querySelector('#home-all-reminders').addEventListener('click', () => setActiveView('reminders'));
 document.querySelector('#home-detail').addEventListener('click', () => {
