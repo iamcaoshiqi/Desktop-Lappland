@@ -23,9 +23,9 @@
       "src/**/*",
       "资源/Lappland/**/*",
       "资源/App icon.ico",
-      "资源/UI/头像/头像-拉普兰德.png",
-      "资源/UI/头像/头像悬浮态.png",
-      "资源/UI/大图/大图样式-拉普兰德.png",
+      "资源/UI/头像/*.png",
+      "资源/UI/大图/*.png",
+      "资源/UI/详情/*.png",
       "资源/UI/icon-*.png",
       "package.json"
     ],

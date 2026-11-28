@@ -1,3 +1,5 @@
+document.addEventListener('pointerdown', () => { document.body.dataset.input = 'pointer'; });
+document.addEventListener('keydown', () => { document.body.dataset.input = 'keyboard'; });
 const categories = ['全部','先锋','近卫','狙击','重装','医疗','辅助','术士','特种','未分类'];
 const storageKeys = { reminders:'desktop-lappland:reminders', hideExpired:'desktop-lappland:hide-expired' };
 const $ = selector => document.querySelector(selector);
@@ -64,6 +66,7 @@ function showOperatorDetail(id, actionId='relax') {
   document.body.classList.add('detail-visible');
   operatorListPage.hidden=true; operatorDetailPage.hidden=false;
   renderDetail();
+  document.querySelector('.detail-scroll').scrollTop=0;
 }
 function renderCategoryTabs() {
   $('#category-tabs').replaceChildren(...categories.map(category=>{
@@ -91,6 +94,8 @@ function renderOperatorGrid() {
     const title=document.createElement('strong');title.textContent=getAvatarTitle(op);
     copy.append(title);
     if(op.avatarSubtitle){const subtitle=document.createElement('small');subtitle.textContent=op.avatarSubtitle;copy.append(subtitle);}
+    card.classList.toggle('artwork-missing',op.artworkMissing);
+    if(op.artworkMissing){const note=document.createElement('span');note.className='artwork-note';note.textContent='立绘待补充';copy.append(note);}
     card.append(art,copy);card.onclick=()=>showOperatorDetail(op.id);operatorGrid.append(card);
   }
 }
@@ -109,8 +114,10 @@ function renderDetail() {
   $('#detail-skin').textContent=op.avatarSubtitle;
   $('#detail-skin').hidden=!op.avatarSubtitle;
   $('#operator-source').textContent=op.source;
+  $('#detail-resource-notice').textContent=op.resourceNotice;
+  $('#detail-resource-notice').hidden=!op.resourceNotice;
   operatorBanner.style.backgroundImage=`url("${op.artworkSrc}")`;
-  operatorBanner.classList.toggle('full-art',op.resourceId==='lappland');
+  operatorBanner.classList.toggle('full-art',op.id==='lappland');
   assetList.replaceChildren();
   for(const action of [...op.actions].sort((a,b)=>['relax','interact','sit','sleep'].indexOf(a.id)-['relax','interact','sit','sleep'].indexOf(b.id))) {
     const row=document.createElement('button');row.className='asset-row';row.dataset.actionId=action.id;
@@ -129,9 +136,9 @@ operatorSearch.addEventListener('input',renderOperatorGrid);
 for(const mode of ['large','avatar']) $(`#${mode}-list-mode`).onclick=()=>{listMode=mode;for(const m of ['large','avatar'])$(`#${m}-list-mode`).classList.toggle('active',m===mode);renderOperatorGrid();};
 navItems.forEach(item=>item.onclick=()=>item.dataset.view==='operator'?showOperatorList():setActiveView(item.dataset.view));
 $('#select-action').onclick=async event=>{
-  const button=event.currentTarget;button.disabled=true;
-  try{await window.desktopPet.showPet({operatorId:selectedOperatorId,actionId:selectedActionId});workbenchFeedback(`${getAvatarTitle(getSelectedOperator())}已设为桌宠`);}
-  catch{workbenchFeedback('桌宠启动失败，请重试。');}finally{button.disabled=false;}
+  const button=event.currentTarget;button.disabled=true;button.textContent='正在设置…';
+  try{await window.desktopPet.showPet({operatorId:selectedOperatorId,actionId:selectedActionId});workbenchFeedback(getSelectedOperator().resourceNotice ? `已设置桌宠 · ${getSelectedOperator().resourceNotice}` : `${getAvatarTitle(getSelectedOperator())}已设为桌宠`);}
+  catch{workbenchFeedback('桌宠启动失败，请重试。');}finally{button.disabled=false;button.textContent='设为桌宠';}
 };
 
 function renderReminders() {
@@ -141,7 +148,7 @@ function renderReminders() {
   $('#completed-count').textContent=String(dailyItems.filter(item=>ReminderModel.isCompleted(item,now)).length).padStart(2,'0');
   const visible=reminders.filter(item=>!hideExpiredToggle.checked||!getReminderMeta(item).expired).sort((a,b)=>Number(ReminderModel.isCompleted(a,now))-Number(ReminderModel.isCompleted(b,now))||a.time.localeCompare(b.time));
   const list=$('#reminder-list');list.replaceChildren();
-  if(!visible.length){const empty=document.createElement('div');empty.className='empty-state';empty.innerHTML='<h2>暂无提醒</h2>';list.append(empty);}
+  if(!visible.length){const empty=document.createElement('div');empty.className='empty-state';empty.innerHTML='<h2>今天还没有安排</h2><p>在右侧添加第一条提醒。</p>';list.append(empty);}
   for(const item of visible){
     const done=ReminderModel.isCompleted(item,now);const row=document.createElement('article');row.className=`reminder-item ${done?'done':''}`;
     const toggle=document.createElement('button');toggle.className='completion-toggle';toggle.textContent=done?'✓':'';toggle.setAttribute('aria-label',`${done?'恢复':'完成'} ${item.content}`);toggle.setAttribute('aria-pressed',String(done));

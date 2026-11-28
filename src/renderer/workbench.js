@@ -109,6 +109,10 @@ function renderWorkbench() {
   homeOperatorId = operator.id;
   localStorage.setItem(homeOperatorKey, homeOperatorId);
   document.querySelector('.home-art').style.setProperty('--operator-artwork', `url("${operator.artworkSrc}")`);
+  document.querySelector('.home-art').classList.toggle('artwork-missing', operator.artworkMissing);
+  const notice = document.querySelector('#home-resource-notice');
+  notice.textContent = operator.resourceNotice;
+  notice.hidden = !operator.resourceNotice;
   document.querySelector('#home-name').textContent = getAvatarTitle(operator);
   document.querySelector('#home-english').textContent = operator.subtitle;
   document.querySelector('#home-quote').textContent = operator.id === 'lappland'
@@ -153,12 +157,13 @@ document.querySelector('#home-show-pet').addEventListener('click', async event =
   if (!operator) return;
   const button = event.currentTarget;
   button.disabled = true;
+  button.textContent = '正在设置…';
   try {
     await window.desktopPet.showPet({ operatorId: operator.id, actionId: 'relax' });
-    workbenchFeedback(`${getAvatarTitle(operator)}已设为桌宠`);
+    workbenchFeedback(operator.resourceNotice ? `已设置桌宠 · ${operator.resourceNotice}` : `${getAvatarTitle(operator)}已设为桌宠`);
   } catch {
     workbenchFeedback('桌宠启动失败，请重试。');
-  } finally { button.disabled = false; }
+  } finally { button.disabled = false; button.textContent = '设为桌宠'; }
 });
 hideExpiredToggle.addEventListener('change', renderWorkbenchReminders);
 
@@ -177,6 +182,12 @@ function renderFocus() {
     workbenchFeedback('本次专注已完成，休息一下吧。');
   }
   const remaining = focusTimer.remaining();
+  const progress = Math.round((1 - remaining / focusTimer.duration) * 100);
+  document.querySelectorAll('.focus-ring').forEach(ring => {
+    ring.style.setProperty('--focus-progress', `${progress}%`);
+    ring.setAttribute('aria-valuenow', String(progress));
+    ring.setAttribute('aria-valuetext', `${progress}%，${{ ready: '准备开始', running: '专注中', paused: '已暂停', finished: '已完成' }[focusTimer.status]}`);
+  });
   document.querySelector('#focus-clock').textContent = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
   const status = focusTimer.status;
   document.querySelector('#focus-status').textContent = { ready: '准备开始', running: '专注中', paused: '已暂停', finished: '已完成' }[status];
@@ -216,7 +227,7 @@ function renderFocusPage() {
   const active = ['running','paused'].includes(focusTimer.status);
   document.querySelector('#focus-page-clock').textContent = document.querySelector('#focus-clock').textContent;
   document.querySelector('#focus-page-status').textContent = {ready:'本次时长',running:'剩余时间',paused:'已暂停',finished:'已完成'}[focusTimer.status];
-  document.querySelector('#focus-page-title').textContent = active ? '拉普兰德正在陪伴你' : focusTimer.status === 'finished' ? '本次专注已完成' : '开始一段专注';
+  document.querySelector('#focus-page-title').textContent = active ? `${getAvatarTitle(homeOperator() || {name:'干员'})}正在陪伴你` : focusTimer.status === 'finished' ? '本次专注已完成' : '开始一段专注';
   document.querySelector('#focus-page-fields').hidden = active;
   document.querySelector('#focus-page-hint').hidden = !active;
   document.querySelector('#focus-page-end').hidden = !active;
@@ -235,4 +246,9 @@ document.querySelector('#focus-duration').addEventListener('change', event => {
 });
 document.querySelector('#focus-goal').addEventListener('change', event => {
   focusGoal = Number(event.target.value); saveFocus(); renderFocus();
+});
+
+document.querySelector('#focus-back').addEventListener('click', () => {
+  setActiveView('home');
+  document.querySelector('#focus-settings').focus();
 });

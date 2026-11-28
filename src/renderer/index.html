@@ -39,12 +39,12 @@
           <div class="home-bottom">
             <section class="wb-panel"><header><h2>干员选择</h2><button class="wb-link" id="home-browse">浏览全部</button></header><div class="home-portraits" id="home-portraits"></div></section>
             <section class="wb-panel"><header><h2>专注时间</h2><button class="wb-link" id="focus-settings">设置时长</button></header>
-              <div class="home-focus"><div class="focus-ring"><strong id="focus-clock">25:00</strong><span id="focus-status">准备开始</span></div>
+              <div class="home-focus"><div class="focus-ring" role="progressbar" aria-label="本次专注进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><strong id="focus-clock">25:00</strong><span id="focus-status">准备开始</span></div>
                 <div><p class="wb-muted">今日目标</p><p class="focus-stat"><span id="focus-total">0</span><small> / <span id="home-focus-goal">3</span> 小时</small></p><div class="focus-actions"><button class="wb-button small" id="focus-start">开始专注</button><button class="wb-link" id="focus-end" hidden>结束</button></div></div>
               </div>
             </section>
           </div>
-          <footer class="home-footer"><button class="wb-button primary" id="home-show-pet" disabled>设为桌宠</button></footer>
+          <footer class="home-footer"><p id="home-resource-notice" class="resource-notice" hidden></p><button class="wb-button primary" id="home-show-pet" disabled>设为桌宠</button></footer>
         </section>
         <section class="view" id="operator-view">
           <section id="operator-list-page" class="operator-list-page">
@@ -54,11 +54,11 @@
           </section>
           <section id="operator-detail-page" class="operator-detail-page" hidden>
             <button id="back-to-list" class="wb-link">返回全部干员</button>
-            <div class="detail-stage"><div id="operator-banner" class="detail-art" aria-hidden="true"></div>
+            <div class="detail-scroll"><div class="detail-stage"><div id="operator-banner" class="detail-art" aria-hidden="true"></div>
               <header class="detail-heading"><p class="eyebrow">DETAIL / 干员与时装</p><h1 id="detail-name"></h1><p id="detail-skin" hidden></p><p id="detail-english"></p></header>
             </div>
             <section class="wb-panel action-panel"><header><h2>动作列表</h2></header><div id="asset-list" class="asset-list"></div><div class="action-preview" id="action-preview" hidden><video id="preview-video" autoplay muted playsinline></video><p id="preview-status" role="status"></p><button id="preview-retry" class="wb-button small" hidden>重新加载</button></div></section>
-            <footer class="home-footer detail-footer"><p id="operator-source" class="source"></p><button id="select-action" class="wb-button primary">设为桌宠</button></footer>
+            </div><footer class="home-footer detail-footer"><div><p id="detail-resource-notice" class="resource-notice" hidden></p><p id="operator-source" class="source"></p></div><button id="select-action" class="wb-button primary">设为桌宠</button></footer>
           </section>
         </section>
         <section class="view" id="reminders-view">
@@ -67,19 +67,19 @@
           <div class="reminder-columns"><section class="wb-panel reminder-list-panel"><header><h2>提醒列表</h2></header><div id="reminder-list" class="reminder-list"></div></section>
           <form id="reminder-form" class="wb-panel reminder-form" novalidate><header><h2 id="reminder-form-title">新增事项</h2><button id="cancel-reminder-edit" type="button" class="wb-link" hidden>取消编辑</button></header><p class="wb-muted">设置内容、时间与重复规则</p>
             <label>提醒事项标题<input id="reminder-content" maxlength="120" placeholder="例如：领取每日任务奖励" aria-describedby="reminder-content-error"><small id="reminder-content-error" class="field-error"></small></label>
-            <label>补充内容 · 可选<textarea id="reminder-note" maxlength="500" placeholder="写下需要记住的细节" rows="3"></textarea></label>
+            <label>补充内容 · 可选<textarea id="reminder-note" maxlength="500" placeholder="写下需要记住的细节" rows="2"></textarea></label>
             <div class="form-pair"><label>提醒时间<input id="reminder-time" type="time" required aria-describedby="reminder-time-error"><small id="reminder-time-error" class="field-error"></small></label><label>重复<select id="reminder-repeat"><option value="once">单次</option><option value="daily">每天</option></select></label></div>
             <label id="reminder-date-field">提醒日期<input id="reminder-date" type="date" aria-describedby="reminder-date-error"><small id="reminder-date-error" class="field-error"></small></label>
-            <button class="wb-button primary wide" type="submit" id="save-reminder">添加提醒</button><p class="helper">添加后立即保存，无需再次保存列表。</p>
+            <div class="form-submit"><button class="wb-button primary wide" type="submit" id="save-reminder">添加提醒</button></div>
           </form></div>
         </section>
         <section class="view" id="settings-view">
           <header class="page-heading"><p class="eyebrow">PREFERENCES / 偏好</p><h1>设置</h1><p>让陪伴以你喜欢的方式发生。</p></header>
           <div class="settings-grid"><div class="settings-column"><section class="wb-panel"><h2>外观</h2><p class="wb-muted">默认跟随系统，也可以独立选择主题。</p><div class="appearance-options" role="group" aria-label="选择外观"><button data-theme-choice="system"><strong>跟随系统</strong><small>随系统切换</small></button><button data-theme-choice="light"><strong>临光</strong><small>温暖 · 明亮</small></button><button data-theme-choice="dark"><strong>夜半</strong><small>宁静 · 深色</small></button></div><label class="setting-row"><span><strong>收起侧边栏</strong><small>保留导航，为主内容留出更多空间。</small></span><input id="settings-sidebar" type="checkbox" role="switch"></label></section>
           <section class="wb-panel"><h2>桌宠与提醒</h2><label class="setting-row"><span><strong>始终保持在最前</strong><small>让桌宠显示在其他窗口前方。</small></span><input id="settings-top" type="checkbox" role="switch"></label><label class="setting-row"><span><strong>隐藏到期提醒</strong><small>仅隐藏已到期的单次提醒，不删除记录。</small></span><input id="hide-expired-toggle" type="checkbox" role="switch"></label></section></div>
-          <div class="settings-column"><section class="wb-panel"><h2>App 图标</h2><div class="app-icon-row"><img src="./assets/app-icon.png" alt="Lappy 图标"><span><strong>Lappy</strong><small>当前图标</small></span></div><p class="helper">Lappy 专属图标。</p></section><section class="wb-panel"><h2>关于 Lappy</h2><p class="wb-muted">留一点桌面空间，给熟悉的陪伴。</p><p class="wb-muted">本地干员与动作资源</p><p class="wb-muted">提醒与桌宠互动</p><p class="wb-muted">专注时间</p><button id="about-open" class="wb-link">关于与联系</button><p class="helper">设置即时生效。</p></section></div></div>
+          <div class="settings-column"><section class="wb-panel"><div class="app-icon-row"><img src="./assets/app-icon.png" alt=""><span><h2>关于 Lappy</h2><small>留一点桌面空间，给熟悉的陪伴。</small></span></div><p class="wb-muted">干员陪伴、日常提醒与专注时间。</p><button id="about-open" class="wb-link">关于与联系</button></section></div></div>
         </section>
-        <section class="view" id="focus-view"><header class="page-heading"><p class="eyebrow">FOCUS / 专注陪伴</p><h1>专注时间</h1><p>把眼前这一件事，慢慢做好。</p></header><section class="wb-panel focus-page"><header><h2 id="focus-page-title">开始一段专注</h2><span class="badge" id="focus-goal-caption">今日目标 3 小时</span></header><div class="focus-ring"><strong id="focus-page-clock">25:00</strong><span id="focus-page-status">本次时长</span></div><div class="form-pair" id="focus-page-fields"><label>本次专注时长<select id="focus-duration"><option value="15">15 分钟</option><option value="25" selected>25 分钟</option><option value="45">45 分钟</option><option value="60">60 分钟</option></select></label><label>今日目标<select id="focus-goal"><option value="1">1 小时</option><option value="2">2 小时</option><option value="3" selected>3 小时</option><option value="4">4 小时</option></select></label></div><p id="focus-page-hint" class="wb-muted" hidden>提醒仍会按原计划出现。</p><div class="focus-page-actions"><button id="focus-page-end" class="wb-button" hidden>结束专注</button><button id="focus-page-start" class="wb-button primary">开始专注</button></div></section></section>
+        <section class="view" id="focus-view"><header class="page-heading"><button id="focus-back" class="wb-link" type="button">返回首页</button><p class="eyebrow">FOCUS / 专注陪伴</p><h1>专注时间</h1><p>把眼前这一件事，慢慢做好。</p></header><section class="wb-panel focus-page"><header><h2 id="focus-page-title">开始一段专注</h2><span class="badge" id="focus-goal-caption">今日目标 3 小时</span></header><div class="focus-ring" role="progressbar" aria-label="本次专注进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><strong id="focus-page-clock">25:00</strong><span id="focus-page-status">本次时长</span></div><div class="form-pair" id="focus-page-fields"><label>本次专注时长<select id="focus-duration"><option value="15">15 分钟</option><option value="25" selected>25 分钟</option><option value="45">45 分钟</option><option value="60">60 分钟</option></select></label><label>今日目标<select id="focus-goal"><option value="1">1 小时</option><option value="2">2 小时</option><option value="3" selected>3 小时</option><option value="4">4 小时</option></select></label></div><p id="focus-page-hint" class="wb-muted" hidden>提醒仍会按原计划出现。</p><div class="focus-page-actions"><button id="focus-page-end" class="wb-button" hidden>结束专注</button><button id="focus-page-start" class="wb-button primary">开始专注</button></div></section></section>
       </section>
     </main>
     <dialog id="delete-reminder-dialog" class="wb-dialog"><form method="dialog"><h2>删除这条提醒？</h2><p id="delete-reminder-description"></p><div class="dialog-actions"><button value="cancel">取消</button><button value="delete">删除提醒</button></div></form></dialog>

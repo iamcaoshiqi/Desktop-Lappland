@@ -15,6 +15,17 @@ const subtitles = {
   shu: 'Shu', deepcolor: 'Deepcolor', ptilopsis: 'Ptilopsis',
   wisadel: "Wis'adel", ulpianus: 'Ulpianus', zuole: 'Zuo Le'
 };
+
+// UI artwork can be shipped independently of the beta's shared animation set.
+const artwork = {
+  lappland: ['拉普兰德', '拉普兰德'],
+  lappland_skin_ezdy: ['拉普兰德-skin', '拉普兰德-典雅鹅爪 VER.'],
+  splappland: ['荒芜拉普兰德', '荒芜拉普兰德'],
+  splappland_skin_wxdqb: ['荒芜拉普兰德-skin', '荒芜拉普兰德-无序的谦卑VER. '],
+  zuole: ['左乐', '左乐'], shu: ['黍', '黍'], wisadel: ['维什戴尔', '维什戴尔'],
+  ulpianus: ['乌尔比安', '乌尔比安'], ptilopsis: ['白面鸮', '白面鸮'], deepcolor: ['深海色', '深海色']
+};
+
 const actionPresets = [
   { id: 'relax', name: '待机', label: 'Relax', playback: 'Loop' },
   { id: 'sit', name: '坐下', label: 'Sit', playback: 'Loop' },
@@ -46,18 +57,26 @@ function buildOperatorCatalog(resourceRoot) {
 function createOperatorCatalog(appRoot, resourceRoot = path.join(appRoot, '资源')) {
   const url = (...parts) => pathToFileURL(path.join(...parts)).toString();
   const previewRoot = path.join(appRoot, 'src', 'renderer', 'assets');
-  return buildOperatorCatalog(resourceRoot).map(entry => ({
-    ...entry,
-    resourceOperatorId: entry.resourceId,
-    portraitSrc: url(resourceRoot, entry.portraitFile),
-    largeSrc: url(previewRoot, 'lappland-full.png'),
-    bannerSrc: url(previewRoot, 'lappland-full.png'),
-    artworkSrc: url(previewRoot, 'lappland-full.png'),
-    actions: entry.actions.map(action => ({
-      ...action,
-      src: url(entry.assetDir, action.file),
-      previewSrc: url(previewRoot, action.id + '.png')
-    }))
-  }));
+  const placeholder = url(previewRoot, 'operator-placeholder.svg');
+  return buildOperatorCatalog(resourceRoot).map(entry => {
+    const images = artwork[entry.id];
+    const art = entry.id === 'lappland' ? url(previewRoot, 'lappland-full.png')
+      : images ? url(resourceRoot, 'UI', '大图', `大图样式-${images[1]}.png`) : placeholder;
+    return {
+      ...entry,
+      resourceOperatorId: entry.resourceId,
+      artworkMissing: !images,
+      resourceNotice: entry.id === 'lappland' ? '' : '当前动作使用拉普兰德资源',
+      portraitSrc: images ? url(resourceRoot, 'UI', '头像', `头像-${images[0]}.png`) : placeholder,
+      largeSrc: art,
+      bannerSrc: art,
+      artworkSrc: entry.id === 'lappland' ? art : images ? url(resourceRoot, 'UI', '详情', `详情-${images[0]}.png`) : placeholder,
+      actions: entry.actions.map(action => ({
+        ...action,
+        src: url(entry.assetDir, action.file),
+        previewSrc: url(previewRoot, action.id + '.png')
+      }))
+    };
+  });
 }
 module.exports = { buildOperatorCatalog, createOperatorCatalog };

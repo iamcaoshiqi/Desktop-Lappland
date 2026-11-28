@@ -50,7 +50,7 @@ try {
  await page.reload(); await page.waitForSelector('.home-portrait');
  assert.equal(await page.locator('#home-name').textContent(),'维什戴尔');
  const homeArt=await page.locator('.home-art').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
- assert.ok(homeArt.includes('lappland-full.png'));
+ assert.ok(decodeURI(homeArt).includes('详情-维什戴尔.png'));
  await page.locator('#home-detail').click();
  assert.equal(await page.locator('#detail-name').textContent(),'维什戴尔');
  assert.equal(await page.locator('#operator-banner').evaluate(el=>getComputedStyle(el).backgroundImage),homeArt);

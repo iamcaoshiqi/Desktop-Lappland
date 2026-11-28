@@ -25,6 +25,7 @@ fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').
     for (const mode of ['large', 'avatar']) {
       await page.locator(`#${mode}-list-mode`).click();
       assert.equal(await page.locator('.operator-card').count(), 21);
+      if(mode==='avatar') assert.equal(await page.locator('[data-operator-id="lappland"] .operator-art img').evaluate(img=>getComputedStyle(img).transform),'none','avatar portrait must not inherit full-art cropping');
       for (const entry of snapshot.entries) {
         const card = page.locator(`.operator-card[data-operator-id="${entry.id}"]`);
         assert.equal(await card.locator('strong').textContent(), entry.name);
@@ -35,7 +36,7 @@ fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').
     await page.locator('#large-list-mode').click();
     for (const [query,id] of [['寰宇独奏','amiya_skin_hydz'],['clementia','clementia'],['典雅噩兆','lappland_skin_ezdy'],["Wis'adel",'wisadel']]) {
       await page.locator('#operator-search').fill(query);
-      assert.equal(await page.locator('.operator-card').count(), 1);
+      assert.equal(await page.locator('.operator-card').count(), 1, `search ${query}/${id}`);
       assert.equal(await page.locator('.operator-card').getAttribute('data-operator-id'), id);
     }
     await page.locator('#operator-search').fill('no-such-operator');
@@ -51,9 +52,9 @@ fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').
         await page.locator(`.theme-control [data-theme-choice="${theme}"]`).click();
         await page.locator('#operator-view').evaluate(el=>el.scrollTop=0);
         await page.screenshot({path:path.join(output,`catalog-${theme}-${width}.png`)});
-        const cards = await page.locator('.operator-card').evaluateAll(cards=>cards.map(card=>({height:card.getBoundingClientRect().height,overflow:card.scrollWidth>card.clientWidth+2})));
+        const cards = await page.locator('.operator-card').evaluateAll(cards=>cards.map(card=>({name:card.textContent,height:card.getBoundingClientRect().height,overflow:card.scrollWidth>card.clientWidth+2})));
         assert.ok(cards.every(card=>!card.overflow));
-        assert.ok(cards.every(card=>Math.abs(card.height-cards[0].height)<2));
+        assert.ok(cards.every(card=>Math.abs(card.height-cards[0].height)<2),JSON.stringify(cards));
         if (width===1487 && theme==='light') {
           await page.locator('.operator-card').first().scrollIntoViewIfNeeded();
           await page.waitForFunction(()=>[...document.querySelectorAll('.operator-card img')].slice(0,3).every(img=>img.complete&&img.naturalWidth>0));
@@ -89,7 +90,7 @@ fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').
     const petWindow = app.waitForEvent('window');
     await page.locator('#select-action').click();
     const pet = await petWindow;
-    await page.waitForFunction(()=>document.querySelector('#workbench-feedback').textContent.includes('已设为桌宠'));
+    await page.waitForFunction(()=>document.querySelector('#workbench-feedback').textContent.includes('已设置桌宠'));
     const selected = await page.evaluate(()=>window.desktopPet.getOperators());
     assert.equal(selected.selectedOperatorId,'lappland_skin_ezdy');
     assert.equal(selected.selectedActionId,'sleep');
