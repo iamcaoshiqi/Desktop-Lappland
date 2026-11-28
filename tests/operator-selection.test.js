@@ -47,3 +47,12 @@ test('matching local portraits never impersonate a missing operator', () => {
   assert.ok(shu.resourceNotice.includes('拉普兰德'));
   assert.ok(missing.resourceNotice.includes('拉普兰德'));
 });
+
+test('home quick choices keep four distinct operators and include the saved selection', () => {
+  const { getHomeQuickChoices } = require('../src/renderer/operator-selection');
+  assert.deepEqual(getHomeQuickChoices(catalog,'lappland').map(op=>op.id), ['lappland','splappland','wisadel','shu']);
+  assert.deepEqual(getHomeQuickChoices(catalog,'ulpianus').map(op=>op.id), ['lappland','splappland','wisadel','ulpianus']);
+  assert.deepEqual(getHomeQuickChoices([], 'shu'), []);
+  const small = catalog.slice(0,2);
+  assert.equal(new Set(getHomeQuickChoices(small,'lappland_skin_ezdy').map(op=>op.id)).size,2);
+});

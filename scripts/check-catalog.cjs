@@ -21,7 +21,7 @@ fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').
     const data = await page.evaluate(() => window.desktopPet.getOperators());
     assert.equal(data.operators.length, 21);
     assert.deepEqual(data.operators.map(op => op.id), snapshot.entries.map(op => op.id));
-    await page.locator('#home-browse').click();
+    await page.locator('.nav-item[data-view="operator"]').click();
     for (const mode of ['large', 'avatar']) {
       await page.locator(`#${mode}-list-mode`).click();
       assert.equal(await page.locator('.operator-card').count(), 21);

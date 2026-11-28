@@ -119,24 +119,29 @@ function renderWorkbench() {
     ? '哟，博士。\n就算我把武器带进这里，你也会原谅我的对吧。' : `${getAvatarTitle(operator)}，准备好陪伴博士。`;
   const portraits = document.querySelector('#home-portraits');
   portraits.replaceChildren();
-  const ids = ['lappland', 'splappland', 'wisadel', 'shu', 'ulpianus'];
-  const choices = ids.map(id => operators.find(item => item.id === id)).filter(Boolean);
-  // Fall back to the real catalog when an operator is not installed.
-  for (const item of operators) {
-    if (choices.length >= 5) break;
-    if (!choices.includes(item) && !item.avatarSubtitle) choices.push(item);
-  }
+  const choices = getHomeQuickChoices(operators, operator.id);
   for (const item of choices) {
     const button = document.createElement('button');
     button.className = 'home-portrait';
     button.dataset.operatorId = item.id;
-    button.setAttribute('aria-pressed', String(item.id === operator.id));
+    button.setAttribute('role', 'radio');
+    button.setAttribute('aria-checked', String(item.id === operator.id));
+    button.setAttribute('aria-label', [getAvatarTitle(item), item.avatarSubtitle].filter(Boolean).join(' · '));
+    button.tabIndex = item.id === operator.id ? 0 : -1;
     const img = document.createElement('img');
     img.src = item.portraitSrc;
     img.alt = '';
+    const avatar = document.createElement('span');
+    avatar.className = 'home-avatar';
+    const check = document.createElement('span');
+    check.className = 'home-avatar-check';
+    check.setAttribute('aria-hidden', 'true');
+    check.innerHTML = '<svg viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    avatar.append(img, check);
     const label = document.createElement('span');
+    label.className = 'home-portrait-label';
     label.textContent = getAvatarTitle(item);
-    button.append(img, label);
+    button.append(avatar, label);
     button.addEventListener('click', () => {
       homeOperatorId = item.id;
       renderWorkbench();
@@ -147,7 +152,88 @@ function renderWorkbench() {
   document.querySelector('#home-show-pet').disabled = false;
   renderWorkbenchReminders();
 }
-document.querySelector('#home-browse').addEventListener('click', showOperatorList);
+const homePicker = document.querySelector('#home-picker');
+const homePickerSearch = document.querySelector('#home-picker-search');
+function renderHomePicker() {
+  const keyword = homePickerSearch.value.trim().toLowerCase();
+  const matches = operators.filter(operator => `${operator.name} ${operator.subtitle} ${operator.avatarSubtitle} ${operator.id}`.toLowerCase().includes(keyword));
+  const options = document.querySelector('#home-picker-options');
+  options.replaceChildren();
+  for (const operator of matches) {
+    const button = document.createElement('button');
+    button.className = 'home-picker-choice';
+    button.setAttribute('aria-pressed', String(operator.id === homeOperatorId));
+    const img = document.createElement('img');
+    img.src = operator.portraitSrc;
+    img.alt = '';
+    const label = document.createElement('span');
+    label.textContent = getAvatarTitle(operator);
+    button.append(img, label);
+    if (operator.avatarSubtitle) {
+      const skin = document.createElement('small');
+      skin.textContent = operator.avatarSubtitle;
+      button.append(skin);
+    }
+    button.addEventListener('click', () => {
+      homeOperatorId = operator.id;
+      renderWorkbench();
+      homePicker.close('selected');
+    });
+    options.append(button);
+  }
+  if (!matches.length) {
+    const empty = document.createElement('p');
+    empty.className = 'home-picker-empty';
+    empty.textContent = '没有找到这位干员';
+    options.append(empty);
+  }
+  document.querySelector('#home-picker-status').textContent = `找到 ${matches.length} 位干员`;
+}
+function positionHomePicker() {
+  const anchor = document.querySelector('#home-portraits').closest('.wb-panel').getBoundingClientRect();
+  homePicker.style.width = `${Math.min(440, anchor.width)}px`;
+  homePicker.style.left = `${Math.max(16, Math.min(anchor.left, innerWidth - homePicker.offsetWidth - 16))}px`;
+  homePicker.style.top = `${Math.max(16, anchor.top - homePicker.offsetHeight - 12)}px`;
+}
+document.querySelector('#home-browse').addEventListener('click', () => {
+  homePickerSearch.value = '';
+  renderHomePicker();
+  homePicker.returnValue = '';
+  homePicker.showModal();
+  positionHomePicker();
+  document.querySelector('#home-browse').setAttribute('aria-expanded', 'true');
+  homePickerSearch.focus();
+});
+homePickerSearch.addEventListener('input', renderHomePicker);
+// Search inputs otherwise consume the first Escape to clear their query.
+homePicker.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  homePicker.close();
+});
+document.querySelector('#home-picker-close').addEventListener('click', () => homePicker.close());
+homePicker.addEventListener('close', () => {
+  const browse = document.querySelector('#home-browse');
+  browse.setAttribute('aria-expanded', 'false');
+  const target = homePicker.returnValue === 'selected'
+    ? document.querySelector('.home-portrait[aria-checked="true"]') : browse;
+  target.focus();
+});
+homePicker.addEventListener('click', event => {
+  const rect = homePicker.getBoundingClientRect();
+  if (event.target === homePicker && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) homePicker.close();
+});
+window.addEventListener('resize', () => { if (homePicker.open) positionHomePicker(); });
+document.querySelector('#home-portraits').addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  const buttons = [...document.querySelectorAll('.home-portrait')];
+  const index = buttons.indexOf(event.target);
+  if (index < 0) return;
+  event.preventDefault();
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
+    : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+  buttons[next].click();
+});
 document.querySelector('#home-all-reminders').addEventListener('click', () => setActiveView('reminders'));
 document.querySelector('#home-detail').addEventListener('click', () => {
   if (homeOperator()) showOperatorDetail(homeOperator().id, 'relax');

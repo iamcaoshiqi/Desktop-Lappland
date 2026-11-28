@@ -93,7 +93,7 @@ try {
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.getTitle()==='Lappy').setContentSize(1020,740));
  for (const theme of ['light','dark']) {
   await page.locator(`.theme-control [data-theme-choice="${theme}"]`).click();
-  await page.locator('#home-browse').click();
+  await page.locator('.nav-item[data-view="operator"]').click();
   await page.locator('#operator-search').fill('');
   await page.screenshot({path:outputDir+`/browse-${theme}.png`});
   await page.locator('#avatar-list-mode').click();
