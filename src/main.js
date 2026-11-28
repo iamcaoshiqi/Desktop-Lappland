@@ -121,7 +121,8 @@ function getSelectedOperator() {
 function getCurrentSelection() {
   return {
     operatorId: selectedOperatorId,
-    actionId: selectedActionId
+    actionId: selectedActionId,
+    petActive: Boolean(petWindow && !petWindow.isDestroyed())
   };
 }
 
@@ -131,6 +132,7 @@ function getAppIconPath() {
 
 function sendPetSelection() {
   const selection = getCurrentSelection();
+  if (managerWindow && !managerWindow.isDestroyed()) managerWindow.webContents.send("pet:selection", selection);
   if (petWindow && !petWindow.isDestroyed()) {
     petWindow.webContents.send("pet:selection", selection);
   }
@@ -485,11 +487,13 @@ function createPetWindow(operatorId = selectedOperatorId, actionId = selectedAct
     stopPetDragTimer();
     hidePetMenuWindow();
     petWindow = null;
+    sendPetSelection();
   });
   attachWindowDiagnostics(petWindow, "pet");
   petWindow.loadFile(path.join(__dirname, "pet", "pet.html"), {
     query: { operator: selectedOperatorId, action: selectedActionId }
   });
+  sendPetSelection();
 
 }
 
@@ -538,6 +542,7 @@ ipcMain.handle("operators:get", () => ({
   },
   selectedOperatorId,
   selectedActionId,
+  petActive: Boolean(petWindow && !petWindow.isDestroyed()),
   petAlwaysOnTop
 }));
 ipcMain.handle("pet:show", (_event, selection) => {

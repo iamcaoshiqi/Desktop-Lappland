@@ -16,6 +16,7 @@ const hideExpiredToggle = $('#hide-expired-toggle');
 let operators = [];
 let uiAssets = {};
 let selectedOperatorId;
+let appliedOperatorId = null;
 let selectedActionId = 'relax';
 let selectedCategory = '全部';
 let listMode = 'large';
@@ -75,6 +76,18 @@ function renderCategoryTabs() {
     button.addEventListener('click',()=>{selectedCategory=category;renderCategoryTabs();renderOperatorGrid();});return button;
   }));
 }
+function updateCurrentPetBadges() {
+  document.querySelectorAll('.operator-card').forEach(card => {
+    const current = card.dataset.operatorId === appliedOperatorId;
+    if (current) card.setAttribute('aria-current', 'true');
+    else card.removeAttribute('aria-current');
+    card.querySelector('.operator-current').hidden = !current;
+  });
+}
+window.desktopPet.onPetSelection(selection => {
+  appliedOperatorId = selection.petActive ? selection.operatorId : null;
+  updateCurrentPetBadges();
+});
 function renderOperatorGrid() {
   const keyword=operatorSearch.value.trim().toLowerCase();
   const filtered=operators.filter(op=>(selectedCategory==='全部'||op.category===selectedCategory)&&(!keyword||`${op.name} ${op.id} ${op.subtitle} ${op.avatarSubtitle}`.toLowerCase().includes(keyword)));
@@ -96,8 +109,16 @@ function renderOperatorGrid() {
     if(op.avatarSubtitle){const subtitle=document.createElement('small');subtitle.textContent=op.avatarSubtitle;copy.append(subtitle);}
     card.classList.toggle('artwork-missing',op.artworkMissing);
     if(op.artworkMissing){const note=document.createElement('span');note.className='artwork-note';note.textContent='立绘待补充';copy.append(note);}
-    card.append(art,copy);card.onclick=()=>showOperatorDetail(op.id);operatorGrid.append(card);
+    const current = document.createElement('span');
+    current.className = 'operator-current';
+    current.innerHTML = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>当前桌宠';
+    const hint = document.createElement('span');
+    hint.className = 'operator-preview-hint';
+    hint.setAttribute('aria-hidden', 'true');
+    hint.innerHTML = '<svg viewBox="0 0 16 16" fill="none"><path d="M4 12 12 4M4 4h8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    card.append(art,copy,current,hint);card.onclick=()=>showOperatorDetail(op.id);operatorGrid.append(card);
   }
+  updateCurrentPetBadges();
 }
 function updatePreview(show=true) {
   const action=getSelectedAction();if (!action) return;
@@ -208,6 +229,7 @@ window.desktopPet.onOpenOperatorDetail(selection=>showOperatorDetail(selection.o
 window.desktopPet.onOpenReminders(()=>setActiveView('reminders'));
 resetReminderForm();
 window.desktopPet.getOperators().then(data=>{
+  appliedOperatorId = data.petActive ? data.selectedOperatorId : null;
   operators=data.operators;uiAssets=data.assets||{};selectedOperatorId=data.selectedOperatorId;selectedActionId=data.selectedActionId||'relax';
   renderCategoryTabs();renderOperatorGrid();renderWorkbench();renderReminders();
   checkTriggeredReminders();setInterval(checkTriggeredReminders,1000);setInterval(renderReminders,30000);

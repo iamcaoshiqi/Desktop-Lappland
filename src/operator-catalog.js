@@ -68,7 +68,7 @@ function createOperatorCatalog(appRoot, resourceRoot = path.join(appRoot, '资�
       artworkMissing: !images,
       resourceNotice: entry.id === 'lappland' ? '' : '当前动作使用拉普兰德资源',
       portraitSrc: images ? url(resourceRoot, 'UI', '头像', `头像-${images[0]}.png`) : placeholder,
-      largeSrc: art,
+      largeSrc: images ? url(resourceRoot, 'UI', '大图', `大图样式-${images[1]}.png`) : placeholder,
       bannerSrc: art,
       artworkSrc: entry.id === 'lappland' ? art : images ? url(resourceRoot, 'UI', '详情', `详情-${images[0]}.png`) : placeholder,
       actions: entry.actions.map(action => ({
