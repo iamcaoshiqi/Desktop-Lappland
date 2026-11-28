@@ -10,7 +10,10 @@ fs.mkdirSync(output,{recursive:true});
 const bootstrap = path.join(profile,'bootstrap.cjs');
 fs.writeFileSync(bootstrap,`const {app}=require('electron');require('os').homedir=()=>${JSON.stringify(profile)};app.setPath('userData',${JSON.stringify(path.join(profile,'profile'))});require(${JSON.stringify(root+'/src/main.js')});`);
 (async()=>{
- const app=await _electron.launch({executablePath:require('electron'),args:[bootstrap]});
+ const app=await _electron.launch({
+  executablePath:process.env.LAPPY_EXECUTABLE || require('electron'),
+  args:process.env.LAPPY_EXECUTABLE ? [`--user-data-dir=${path.join(profile,'profile')}`] : [bootstrap]
+ });
  try {
   const page=await app.firstWindow();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.waitForSelector('.home-portrait');
