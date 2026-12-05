@@ -50,9 +50,3 @@ npm test
 ## 反馈
 
 请在 [Issues](https://github.com/iamcaoshiqi/Desktop-Lappland/issues) 中描述遇到的问题，并附上 Lappy 版本、macOS 版本、芯片型号及复现步骤。截图中请遮挡个人信息。
-
-## 资源与许可
-
-本项目为非官方同人项目。《明日方舟》的角色、名称、美术及动画等素材的权利归各自权利人所有。
-
-Feather 图标的 MIT 许可见 [LICENSE](src/renderer/assets/feather/LICENSE)。仓库尚未为项目代码指定统一的开源许可证；公开源码不代表第三方素材获得了额外授权。
