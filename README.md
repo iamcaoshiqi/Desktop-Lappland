@@ -2,7 +2,7 @@
 
 让干员陪你待在桌面上。Lappy 是一款《明日方舟》主题桌面陪伴应用，提供干员与时装选择、日程提醒和专注计时。
 
-**[下载 Mac 版](https://github.com/iamcaoshiqi/Desktop-Lappland/releases/latest)** · [更新记录](https://github.com/iamcaoshiqi/Desktop-Lappland/releases) · [反馈问题](https://github.com/iamcaoshiqi/Desktop-Lappland/issues)
+**[下载 Mac 版](https://github.com/iamcaoshiqi/LAPPY/releases/latest)** · [更新记录](https://github.com/iamcaoshiqi/LAPPY/releases) · [反馈问题](https://github.com/iamcaoshiqi/LAPPY/issues)
 
 ![Lappy 首页](docs/images/home.png)
 
@@ -10,7 +10,7 @@
 
 当前版本为 **0.1.30**，适用于 **Apple 芯片 Mac（M1、M2、M3、M4 等）**。安装包已通过 Apple 公证并贴票。
 
-1. 打开[下载页面](https://github.com/iamcaoshiqi/Desktop-Lappland/releases/latest)，下载 `Lappy-0.1.30-arm64.dmg`。
+1. 打开[下载页面](https://github.com/iamcaoshiqi/LAPPY/releases/latest)，下载 `Lappy-0.1.30-arm64.dmg`。
 2. 双击 DMG，将 `Lappy.app` 拖入「应用程序」。
 3. 从「应用程序」打开 Lappy；首次启动时确认 macOS 的打开提示。
 
@@ -31,8 +31,8 @@
 需要 Git、Node.js **22.12.0 或更新版本**及 npm。
 
 ```sh
-git clone https://github.com/iamcaoshiqi/Desktop-Lappland.git
-cd Desktop-Lappland
+git clone https://github.com/iamcaoshiqi/LAPPY.git
+cd LAPPY
 npm ci
 npm run dev
 ```
@@ -49,4 +49,4 @@ npm test
 
 ## 反馈
 
-请在 [Issues](https://github.com/iamcaoshiqi/Desktop-Lappland/issues) 中描述遇到的问题，并附上 Lappy 版本、macOS 版本、芯片型号及复现步骤。截图中请遮挡个人信息。
+请在 [Issues](https://github.com/iamcaoshiqi/LAPPY/issues) 中描述遇到的问题，并附上 Lappy 版本、macOS 版本、芯片型号及复现步骤。截图中请遮挡个人信息。
