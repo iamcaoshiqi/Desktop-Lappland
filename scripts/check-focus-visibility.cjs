@@ -1,0 +1,42 @@
+// Run with Electron, outside Playwright's forced focus/visibility emulation.
+const { app, BrowserWindow } = require('electron');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const profile = process.argv[2];
+if (!profile) throw new Error('An isolated test profile path is required.');
+require('node:os').homedir = () => profile;
+app.setPath('userData', path.join(profile, 'profile'));
+require(path.join(__dirname, '../src/main.js'));
+const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+
+app.whenReady().then(async () => {
+  const win = BrowserWindow.getAllWindows()[0];
+  if (win.webContents.isLoading()) await new Promise(resolve => win.webContents.once('did-finish-load', resolve));
+  await win.webContents.executeJavaScript("document.querySelector('#focus-start').click()");
+  await wait(100);
+  const state = () => win.webContents.executeJavaScript('({hidden:document.hidden,frame:homeFocusTimeline.frame,detailFrame:pageFocusTimeline.frame})');
+  win.hide();
+  await wait(300);
+  const hidden = await state();
+  assert.equal(hidden.hidden, true);
+  assert.equal(hidden.frame, 0);
+  win.show();
+  await wait(150);
+  const shown = await state();
+  assert.equal(shown.hidden, false);
+  assert.ok(shown.frame > 0);
+  await win.webContents.executeJavaScript("document.querySelector('#focus-settings').click()");
+  await wait(100);
+  assert.equal((await state()).frame, 0);
+  assert.ok((await state()).detailFrame > 0);
+  win.hide();
+  await wait(300);
+  assert.equal((await state()).hidden, true);
+  assert.equal((await state()).detailFrame, 0);
+  win.show();
+  await wait(150);
+  assert.equal((await state()).hidden, false);
+  assert.ok((await state()).detailFrame > 0);
+  console.log('PASS: native window hiding suspends home and detail focus animations; showing resumes the visible one.');
+  app.quit();
+}).catch(error => { console.error(error); app.exit(1); });

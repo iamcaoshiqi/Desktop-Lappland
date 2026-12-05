@@ -1,0 +1,16 @@
+html,body { margin:0;width:100%;background:transparent;font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif; }
+body { box-sizing:border-box;overflow:hidden; }
+:root { --bubble-glass:rgba(255,252,248,.56);--bubble-shine:rgba(255,255,255,.32); }
+:root[data-appearance="dark"] { --bubble-glass:rgba(32,32,32,.52);--bubble-shine:rgba(255,255,255,.12); }
+/* Native vibrancy blurs the desktop; CSS supplies the app's tint and edge. */
+#reminder-bubble { box-sizing:border-box;max-height:100vh;overflow:auto;padding:18px 20px;border:1px solid var(--wb-border);border-radius:12px;background:linear-gradient(145deg,var(--bubble-shine),transparent 58%),var(--bubble-glass);backdrop-filter:blur(48px) saturate(150%);color:var(--wb-text);box-shadow:inset 0 1px 0 var(--bubble-shine);font-size:15px;line-height:1.6;overflow-wrap:anywhere; }
+#bubble-content { display:block;font-weight:600; }
+#bubble-note { font-size:13px;margin:8px 0;color:var(--wb-muted);white-space:pre-wrap; }
+#bubble-time { display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--wb-muted);font-size:12px;margin:10px 0 14px;font-variant-numeric:tabular-nums; }
+#bubble-time span:empty { display:none; }
+.bubble-actions { display:flex;gap:8px; }
+button { font:inherit;font-size:12px;border:1px solid var(--wb-border);border-radius:8px;padding:7px 12px;background:var(--wb-selected);color:var(--wb-text);cursor:pointer; }
+#bubble-close { border-color:transparent;background:transparent;color:var(--wb-muted); }
+button:focus-visible { outline:2px solid var(--wb-accent);outline-offset:2px; }
+@media (hover:hover) { button:hover { border-color:var(--wb-accent); } }
+@media (prefers-reduced-transparency:reduce) { #reminder-bubble { background:var(--wb-surface);backdrop-filter:none; } }

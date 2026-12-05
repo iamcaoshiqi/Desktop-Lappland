@@ -16,6 +16,7 @@ fs.writeFileSync(bootstrap,`const {app}=require('electron');require('os').homedi
   await page.waitForSelector('.home-portrait');
   await page.locator('.nav-item[data-view="operator"]').click();
   assert.equal(await page.locator('.operator-card').count(),21);
+  assert.equal(await page.locator('#large-list-mode').innerText(),'卡片');
   for(const [width,height] of [[1020,708],[1487,1058]]) {
    await app.evaluate(({BrowserWindow},size)=>BrowserWindow.getAllWindows().find(win=>win.getTitle()==='Lappy').setContentSize(...size),[width,height]);
    for(const theme of ['light','dark']) {
@@ -24,6 +25,19 @@ fs.writeFileSync(bootstrap,`const {app}=require('electron');require('os').homedi
     const cards=await page.locator('.operator-card').evaluateAll(cards=>cards.map(card=>{const r=card.getBoundingClientRect(),copy=card.querySelector('.operator-copy').getBoundingClientRect();return {ratio:r.width/r.height,labelInside:copy.left>=r.left&&copy.right<=r.right&&copy.bottom<=r.bottom,color:getComputedStyle(card.querySelector('strong')).color,overflow:card.scrollWidth>card.clientWidth+1};}));
     assert.ok(cards.every(c=>Math.abs(c.ratio-.75)<.005&&c.labelInside&&!c.overflow&&c.color==='rgb(255, 255, 255)'),JSON.stringify(cards));
     await page.waitForFunction(()=>[...document.querySelectorAll('.operator-card img')].slice(0,4).every(img=>img.complete&&img.naturalWidth>0));
+    const centered = await page.evaluate(async () => {
+     const {operators} = await window.desktopPet.getOperators();
+     return operators.filter(op => !op.artworkMissing).every(op => {
+      const card = document.querySelector(`[data-operator-id="${op.id}"].operator-card`);
+      const art = card.querySelector('.operator-art').getBoundingClientRect();
+      const img = card.querySelector('img').getBoundingClientRect();
+      const [l,t,r,b] = op.artworkComposition.focus;
+      return Math.abs(img.x + (l+r)/2*img.width - (art.x+art.width/2)) < 2 &&
+       Math.abs(img.y + (t+b)/2*img.height - (art.y+art.height*.44)) < 2 &&
+       parseFloat(getComputedStyle(card).borderTopWidth) > 0;
+     });
+    });
+    assert.ok(centered, 'every focal subject is centered within its bordered card');
     await page.screenshot({path:path.join(output,`gallery-${theme}-${width}.png`),animations:'disabled'});
    }
   }
@@ -41,6 +55,11 @@ fs.writeFileSync(bootstrap,`const {app}=require('electron');require('os').homedi
   await page.waitForSelector('.operator-card[data-operator-id="shu"][aria-current="true"]');
   await page.locator('#avatar-list-mode').click();
   assert.equal(await page.locator('.operator-card[data-operator-id="lappland"] img').evaluate(el=>getComputedStyle(el).transform),'none');
+  assert.equal(await page.locator('.operator-current:visible').count(),1);
+  assert.equal(await page.locator('.operator-card[aria-current="true"]').getAttribute('data-operator-id'),'shu');
+  assert.ok(await page.locator('.operator-art').evaluateAll(arts => arts.every(art =>
+   getComputedStyle(art).borderRadius === '50%' && art.clientWidth === art.clientHeight)));
+  await page.screenshot({path:path.join(output,'avatars-current-pet.png'),animations:'disabled'});
   await page.locator('#large-list-mode').click();
   const card=page.locator('.operator-card[data-operator-id="lappland"]');
   await card.focus();

@@ -32,6 +32,12 @@ fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').
         assert.equal(await card.locator('small').count(), entry.skin === 'default' ? 0 : 1);
         if (entry.skin !== 'default') assert.equal(await card.locator('small').textContent(), entry.skin);
       }
+      for (const category of ['先锋','近卫','狙击','重装','医疗','辅助','术士','特种']) {
+        await page.getByRole('button',{name:category,exact:true}).click();
+        const ids = await page.locator('.operator-card').evaluateAll(cards => cards.map(card => card.dataset.operatorId));
+        assert.deepEqual(ids, snapshot.entries.filter(entry => entry.category === category).map(entry => entry.id), `${mode}: ${category}`);
+      }
+      await page.getByRole('button',{name:'全部',exact:true}).click();
     }
     await page.locator('#large-list-mode').click();
     for (const [query,id] of [['寰宇独奏','amiya_skin_hydz'],['clementia','clementia'],['典雅噩兆','lappland_skin_ezdy'],["Wis'adel",'wisadel']]) {
@@ -40,11 +46,11 @@ fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').
       assert.equal(await page.locator('.operator-card').getAttribute('data-operator-id'), id);
     }
     await page.locator('#operator-search').fill('no-such-operator');
+    assert.equal(await page.locator('.operator-card').count(),0);
+    assert.equal(await page.locator('#operator-grid .empty-state').isVisible(),true);
     await page.locator('.empty-state button').click();
     assert.equal(await page.locator('.operator-card').count(),21);
-    await page.getByRole('button',{name:'未分类',exact:true}).click();
-    assert.equal(await page.locator('.operator-card').count(),11);
-    await page.getByRole('button',{name:'全部',exact:true}).click();
+    assert.deepEqual(await page.locator('#category-tabs button').allTextContents(), ['全部','先锋','近卫','狙击','重装','医疗','辅助','术士','特种']);
 
     for (const [width,height] of [[1487,1058],[1020,740]]) {
       await app.evaluate(({BrowserWindow},{width,height}) => BrowserWindow.getAllWindows().find(w=>w.getTitle()==='Lappy').setContentSize(width,height),{width,height});
@@ -81,7 +87,8 @@ fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').
     for (const action of ['relax','interact','sit','sleep']) {
       await page.locator(`[data-action-id="${action}"]`).click();
       await page.waitForFunction(()=>document.querySelector('#preview-video').readyState>=2);
-      assert.equal(await page.locator('#preview-retry').isVisible(),false);
+      await page.waitForFunction(()=>!document.querySelector('.asset-row.active video')?.hidden);
+      assert.ok(!(await page.locator('.asset-row.active').textContent()).includes('重试'));
     }
     for (const theme of ['light','dark']) {
       await page.locator(`.theme-control [data-theme-choice="${theme}"]`).click();
@@ -90,13 +97,16 @@ fs.writeFileSync(bootstrap, `const {app}=require('electron');require('node:os').
     const petWindow = app.waitForEvent('window');
     await page.locator('#select-action').click();
     const pet = await petWindow;
-    await page.waitForFunction(()=>document.querySelector('#workbench-feedback').textContent.includes('已设置桌宠'));
+    await page.waitForFunction(async () => {
+      const selected = await window.desktopPet.getOperators();
+      return selected.petActive && selected.selectedOperatorId === 'lappland_skin_ezdy' && selected.selectedActionId === 'sleep';
+    });
     const selected = await page.evaluate(()=>window.desktopPet.getOperators());
     assert.equal(selected.selectedOperatorId,'lappland_skin_ezdy');
     assert.equal(selected.selectedActionId,'sleep');
     await pet.waitForURL('**/pet/pet.html?**');
     await pet.waitForFunction(()=>document.querySelector('video')?.readyState>=2);
     assert.deepEqual(errors,[]);
-    console.log('PASS: 21 identities; both list modes; default/skin labels; name/skin/ID search; filters; 21 detail pages; 4 real videos; skin pet selection; light/dark at 2 sizes; no page errors.');
+    console.log('PASS: 21 identities; both list modes; default/skin labels; name/skin/ID search; all eight profession filters; no unclassified entries; 21 detail pages; 4 real videos; skin pet selection; light/dark at 2 sizes; no page errors.');
   } finally { await app.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

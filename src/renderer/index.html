@@ -9,15 +9,46 @@
     <link rel="stylesheet" href="./workbench.css">
     <link rel="stylesheet" href="./pages.css">
   </head>
-  <body>
+  <body data-view="home">
     <main class="app-shell">
       <aside class="sidebar">
-        <button id="sidebar-toggle" class="sidebar-toggle" aria-label="收起侧栏" aria-expanded="true"><img src="./assets/menu.svg" alt=""></button>
-        <nav class="nav-list" aria-label="主导航">
-          <button class="nav-item active" data-view="home" type="button" aria-current="page"><img src="./assets/home.svg" alt=""><span>首页</span></button>
-          <button class="nav-item" data-view="operator" type="button"><img src="./assets/user.svg" alt=""><span>干员与时装</span></button>
-          <button class="nav-item" data-view="reminders" type="button"><img src="./assets/bell.svg" alt=""><span>提醒</span></button>
-          <button class="nav-item" data-view="settings" type="button"><img src="./assets/settings.svg" alt=""><span>设置</span></button>
+        <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="收起侧栏" aria-expanded="true" aria-controls="main-navigation">
+          <svg class="sidebar-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="sidebar-toggle-fill" d="M6 4h3v16H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" fill="currentColor" stroke="none"/>
+            <rect x="3" y="4" width="18" height="16" rx="3"/>
+            <path class="sidebar-toggle-divider" d="M9 4v16"/><path class="sidebar-toggle-dots" d="M5.7 8h.6m-.6 4h.6m-.6 4h.6"/>
+          </svg>
+        </button>
+        <nav id="main-navigation" class="nav-list" aria-label="主导航">
+          <button class="nav-item active" data-view="home" type="button" aria-current="page">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="nav-icon-roof" d="m4 10 8-6.5 8 6.5"/>
+              <path d="M4 10v9a1.5 1.5 0 0 0 1.5 1.5H9v-6h6v6h3.5A1.5 1.5 0 0 0 20 19v-9"/>
+              <path class="nav-icon-home-light" d="M9 14.5h6v6H9z" fill="currentColor" stroke="none"/>
+            </svg><span>首页</span>
+          </button>
+          <button class="nav-item" data-view="operator" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="nav-icon-card-back" d="M9 2h9a3 3 0 0 1 3 3v11"/>
+              <g class="nav-icon-card-front"><rect x="4" y="5" width="13" height="16" rx="2.5"/><circle cx="10.5" cy="11" r="2.3"/><path d="M7 17c.5-2.9 6.5-2.9 7 0"/></g>
+            </svg><span>干员与时装</span>
+          </button>
+          <button class="nav-item" data-view="reminders" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <g class="nav-icon-bell"><path d="M5 17.5h14l-1.6-2.2V10a5.4 5.4 0 0 0-10.8 0v5.3zM12 2v2.5"/></g>
+              <path class="nav-icon-bell-clapper" d="M10 20.5h4"/>
+            </svg><span>提醒</span>
+          </button>
+          <button class="nav-item" data-view="settings" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <defs><mask id="nav-settings-track-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24" style="mask-type:luminance">
+                <rect width="24" height="24" fill="white" stroke="none"/>
+                <g fill="black" stroke="none"><circle class="nav-slider-top" cx="9.5" cy="6" r="2.5"/><circle class="nav-slider-middle" cx="15.5" cy="12" r="2.5"/><circle class="nav-slider-bottom" cx="9.5" cy="18" r="2.5"/></g>
+              </mask></defs>
+              <path d="M4 6h16M4 12h16M4 18h16" mask="url(#nav-settings-track-mask)"/>
+              <circle class="nav-slider-top" cx="9.5" cy="6" r="2.5"/><circle class="nav-slider-middle" cx="15.5" cy="12" r="2.5"/><circle class="nav-slider-bottom" cx="9.5" cy="18" r="2.5"/>
+            </svg><span>设置</span>
+          </button>
         </nav>
       </aside>
 
@@ -31,33 +62,42 @@
             <section class="home-heading">
               <h1><span id="home-greeting">晚上好，</span><br>博士。</h1>
               <h2 id="home-name">拉普兰德</h2><p class="home-english" id="home-english">Lappland</p>
-              <p class="home-quote" id="home-quote">哟，博士。<br>就算我把武器带进这里，你也会原谅我的对吧。</p>
+              <p class="home-quote" id="home-quote"></p>
               <button class="wb-button small" id="home-detail">查看详情</button>
             </section>
-            <section class="wb-panel today-panel"><h2>今日提醒</h2><div id="home-reminders"></div><button class="wb-link" id="home-all-reminders">查看全部提醒</button></section>
+            <section class="wb-panel today-panel"><h2>今日提醒</h2><div id="home-reminders" role="list" aria-label="今日提醒"></div><p id="home-reminder-status" class="sr-only" role="status" aria-live="polite"></p><button class="wb-link" id="home-all-reminders">查看全部提醒</button></section>
           </div>
           <div class="home-bottom">
-            <section class="wb-panel"><header><h2>干员选择</h2><button class="wb-link" id="home-browse" aria-haspopup="dialog" aria-controls="home-picker" aria-expanded="false">全部干员 <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></header><div class="home-portraits" id="home-portraits" role="radiogroup" aria-label="快捷干员"></div></section>
-            <section class="wb-panel"><header><h2>专注时间</h2><button class="wb-link" id="focus-settings">设置时长</button></header>
-              <div class="home-focus"><div class="focus-ring" role="progressbar" aria-label="本次专注进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><strong id="focus-clock">25:00</strong><span id="focus-status">准备开始</span></div>
-                <div><p class="wb-muted">今日目标</p><p class="focus-stat"><span id="focus-total">0</span><small> / <span id="home-focus-goal">3</span> 小时</small></p><div class="focus-actions"><button class="wb-button small" id="focus-start">开始专注</button><button class="wb-link" id="focus-end" hidden>结束</button></div></div>
+            <section class="wb-panel"><header><h2>快速选择</h2><button class="wb-link" id="home-browse" aria-haspopup="dialog" aria-controls="home-picker" aria-expanded="false">全部干员 <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></header><div class="home-portraits" id="home-portraits" role="radiogroup" aria-label="快捷干员"></div></section>
+            <section class="wb-panel home-focus-card" data-focus-state="ready"><header><h2>专注时间</h2><button class="wb-link" id="focus-settings">设置时长</button></header>
+              <div class="home-focus">
+                <strong id="focus-clock" role="timer" aria-describedby="focus-status">25:00</strong>
+                <span id="focus-status" class="sr-only" role="status">准备开始</span>
+                <div class="focus-timeline" id="focus-timeline" role="progressbar" aria-label="本次专注进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <div class="focus-ticks" aria-hidden="true"></div><span class="focus-playhead" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="home-focus-footer">
+                <div class="focus-actions"><button class="focus-control" id="focus-start" type="button" aria-label="开始专注"><span class="focus-control-icon" aria-hidden="true"></span><span id="focus-start-label">开始</span></button><button class="wb-link focus-end" id="focus-end" type="button" hidden>结束</button></div>
+                <p class="focus-daily">今日 <span id="focus-total">0</span> / <span id="home-focus-goal">3</span> 小时</p>
               </div>
             </section>
           </div>
           <footer class="home-footer"><p id="home-resource-notice" class="resource-notice" hidden></p><button class="wb-button primary" id="home-show-pet" disabled>设为桌宠</button></footer>
         </section>
         <section class="view" id="operator-view">
+          <div id="operator-banner" class="detail-art" aria-hidden="true" hidden></div>
           <section id="operator-list-page" class="operator-list-page">
             <header class="page-heading"><p class="eyebrow">COLLECTION / 干员与时装</p><h1>全部干员</h1><p>找到今天陪伴你的那位干员。</p></header>
-            <div class="catalog-toolbar"><input id="operator-search" type="search" placeholder="搜索干员或时装" aria-label="搜索干员或时装"><div class="view-toggle" role="group" aria-label="列表样式"><button id="large-list-mode" class="active">大图</button><button id="avatar-list-mode">头像</button></div></div>
+            <div class="catalog-toolbar"><input id="operator-search" type="search" placeholder="搜索干员或时装" aria-label="搜索干员或时装"><div class="view-toggle" role="group" aria-label="列表样式"><button id="large-list-mode" class="active">卡片</button><button id="avatar-list-mode">头像</button></div></div>
             <div id="category-tabs" class="category-tabs" aria-label="职业筛选"></div><div id="operator-grid" class="operator-grid large-mode"></div>
           </section>
           <section id="operator-detail-page" class="operator-detail-page" hidden>
             <button id="back-to-list" class="wb-link">返回全部干员</button>
-            <div class="detail-scroll"><div class="detail-stage"><div id="operator-banner" class="detail-art" aria-hidden="true"></div>
+            <div class="detail-scroll"><div class="detail-stage">
               <header class="detail-heading"><p class="eyebrow">DETAIL / 干员与时装</p><h1 id="detail-name"></h1><p id="detail-skin" hidden></p><p id="detail-english"></p></header>
             </div>
-            <section class="wb-panel action-panel"><header><h2>动作列表</h2></header><div id="asset-list" class="asset-list"></div><div class="action-preview" id="action-preview" hidden><video id="preview-video" autoplay muted playsinline></video><p id="preview-status" role="status"></p><button id="preview-retry" class="wb-button small" hidden>重新加载</button></div></section>
+            <section class="wb-panel action-panel"><header><h2>动作列表</h2></header><div id="asset-list" class="asset-list"></div><p id="preview-status" class="sr-only" role="status"></p></section>
             </div><footer class="home-footer detail-footer"><div><p id="detail-resource-notice" class="resource-notice" hidden></p><p id="operator-source" class="source"></p></div><button id="select-action" class="wb-button primary">设为桌宠</button></footer>
           </section>
         </section>
@@ -65,31 +105,71 @@
           <div class="reminders-art" aria-hidden="true"></div>
           <header class="page-heading"><p class="eyebrow">REMINDERS / 日程与陪伴</p><h1>提醒</h1><div class="reminder-stats"><div class="wb-panel"><strong id="pending-count">0</strong><span>今日待办</span></div><div class="wb-panel"><strong id="completed-count">0</strong><span>已完成</span></div></div></header>
           <div class="reminder-columns"><section class="wb-panel reminder-list-panel"><header><h2>提醒列表</h2></header><div id="reminder-list" class="reminder-list"></div></section>
-          <form id="reminder-form" class="wb-panel reminder-form" novalidate><header><h2 id="reminder-form-title">新增事项</h2><button id="cancel-reminder-edit" type="button" class="wb-link" hidden>取消编辑</button></header><p class="wb-muted">设置内容、时间与重复规则</p>
+          <form id="reminder-form" class="wb-panel reminder-form" novalidate><header><h2 id="reminder-form-title">新增事项</h2><button id="cancel-reminder-edit" type="button" class="wb-link" hidden>取消编辑</button></header>
             <label>提醒事项标题<input id="reminder-content" maxlength="120" placeholder="例如：领取每日任务奖励" aria-describedby="reminder-content-error"><small id="reminder-content-error" class="field-error"></small></label>
-            <label>补充内容 · 可选<textarea id="reminder-note" maxlength="500" placeholder="写下需要记住的细节" rows="2"></textarea></label>
-            <div class="form-pair"><label>提醒时间<input id="reminder-time" type="time" required aria-describedby="reminder-time-error"><small id="reminder-time-error" class="field-error"></small></label><label>重复<select id="reminder-repeat"><option value="once">单次</option><option value="daily">每天</option></select></label></div>
+            <label>详情<textarea id="reminder-note" maxlength="500" placeholder="选填" rows="2"></textarea></label>
+            <div class="form-pair"><label>提醒时间<input id="reminder-time" type="time" required aria-describedby="reminder-time-error"><small id="reminder-time-error" class="field-error"></small></label><label>重复<span class="reminder-select"><select id="reminder-repeat"><option value="once">单次</option><option value="daily">每天</option></select><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></label></div>
             <label id="reminder-date-field">提醒日期<input id="reminder-date" type="date" aria-describedby="reminder-date-error"><small id="reminder-date-error" class="field-error"></small></label>
             <div class="form-submit"><button class="wb-button primary wide" type="submit" id="save-reminder">添加提醒</button></div>
           </form></div>
         </section>
         <section class="view" id="settings-view">
-          <header class="page-heading"><p class="eyebrow">PREFERENCES / 偏好</p><h1>设置</h1><p>让陪伴以你喜欢的方式发生。</p></header>
-          <div class="settings-grid"><div class="settings-column"><section class="wb-panel"><h2>外观</h2><p class="wb-muted">默认跟随系统，也可以独立选择主题。</p><div class="appearance-options" role="group" aria-label="选择外观"><button data-theme-choice="system"><strong>跟随系统</strong><small>随系统切换</small></button><button data-theme-choice="light"><strong>临光</strong><small>温暖 · 明亮</small></button><button data-theme-choice="dark"><strong>夜半</strong><small>宁静 · 深色</small></button></div><label class="setting-row"><span><strong>收起侧边栏</strong><small>保留导航，为主内容留出更多空间。</small></span><input id="settings-sidebar" type="checkbox" role="switch"></label></section>
-          <section class="wb-panel"><h2>桌宠与提醒</h2><label class="setting-row"><span><strong>始终保持在最前</strong><small>让桌宠显示在其他窗口前方。</small></span><input id="settings-top" type="checkbox" role="switch"></label><label class="setting-row"><span><strong>隐藏到期提醒</strong><small>仅隐藏已到期的单次提醒，不删除记录。</small></span><input id="hide-expired-toggle" type="checkbox" role="switch"></label></section></div>
-          <div class="settings-column"><section class="wb-panel"><div class="app-icon-row"><img src="./assets/app-icon.png" alt=""><span><h2>关于 Lappy</h2><small>留一点桌面空间，给熟悉的陪伴。</small></span></div><p class="wb-muted">干员陪伴、日常提醒与专注时间。</p><button id="about-open" class="wb-link">关于与联系</button></section></div></div>
+          <header class="page-heading"><p class="eyebrow">PREFERENCES / 偏好</p><h1>设置</h1></header>
+          <div class="settings-grid"><section class="wb-panel"><h2>外观</h2><div class="appearance-options" role="group" aria-label="选择外观"><button data-theme-choice="system"><strong>跟随系统</strong></button><button data-theme-choice="light"><strong>临光</strong></button><button data-theme-choice="dark"><strong>夜半</strong></button></div><label class="setting-row"><span><strong>收起侧边栏</strong></span><input id="settings-sidebar" type="checkbox" role="switch"></label></section>
+          <section class="wb-panel"><h2>桌宠与提醒</h2><label class="setting-row"><span><strong>始终保持在最前</strong></span><input id="settings-top" type="checkbox" role="switch"></label><label class="setting-row"><span><strong>隐藏到期提醒</strong></span><input id="hide-expired-toggle" type="checkbox" role="switch"></label></section>
+          <button id="about-open" class="wb-panel settings-about" type="button" aria-haspopup="dialog" aria-controls="about-dialog"><img src="./assets/app-icon.png" alt=""><span>关于 Lappy</span></button></div>
         </section>
-        <section class="view" id="focus-view"><header class="page-heading"><button id="focus-back" class="wb-link" type="button">返回首页</button><p class="eyebrow">FOCUS / 专注陪伴</p><h1>专注时间</h1><p>把眼前这一件事，慢慢做好。</p></header><section class="wb-panel focus-page"><header><h2 id="focus-page-title">开始一段专注</h2><span class="badge" id="focus-goal-caption">今日目标 3 小时</span></header><div class="focus-ring" role="progressbar" aria-label="本次专注进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><strong id="focus-page-clock">25:00</strong><span id="focus-page-status">本次时长</span></div><div class="form-pair" id="focus-page-fields"><label>本次专注时长<select id="focus-duration"><option value="15">15 分钟</option><option value="25" selected>25 分钟</option><option value="45">45 分钟</option><option value="60">60 分钟</option></select></label><label>今日目标<select id="focus-goal"><option value="1">1 小时</option><option value="2">2 小时</option><option value="3" selected>3 小时</option><option value="4">4 小时</option></select></label></div><p id="focus-page-hint" class="wb-muted" hidden>提醒仍会按原计划出现。</p><div class="focus-page-actions"><button id="focus-page-end" class="wb-button" hidden>结束专注</button><button id="focus-page-start" class="wb-button primary">开始专注</button></div></section></section>
+        <section class="view" id="focus-view">
+          <header class="page-heading"><button id="focus-back" class="wb-link" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>返回首页</button><h1 id="focus-page-title" tabindex="-1">专注时间</h1></header>
+          <section class="focus-page" data-focus-state="ready" aria-labelledby="focus-page-title">
+            <p id="focus-page-status" class="focus-scrub-status" role="status">准备开始</p>
+            <div class="focus-scrub-clock"><strong id="focus-page-clock" role="timer" aria-label="本次时长" aria-describedby="focus-page-status">25</strong><span id="focus-page-unit">分钟</span></div>
+            <div class="focus-scrub-rail">
+              <div id="focus-duration" class="focus-duration-picker" role="slider" tabindex="0" aria-label="本次专注时长" aria-valuemin="15" aria-valuemax="60" aria-valuenow="25" aria-valuetext="25 分钟" aria-describedby="focus-duration-hint"><div class="focus-duration-window" aria-hidden="true"><div class="focus-duration-track"></div></div><span class="focus-playhead" aria-hidden="true"></span></div>
+              <div id="focus-page-timeline" class="focus-timeline" role="progressbar" aria-label="本次专注进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="focus-ticks" aria-hidden="true"></div><span class="focus-playhead" aria-hidden="true"></span></div>
+            </div>
+            <p id="focus-duration-hint" class="focus-scrub-hint">拖动刻度选择时长</p>
+            <div id="focus-duration-presets" role="radiogroup" aria-label="本次专注时长"></div>
+            <footer class="focus-scrub-footer">
+              <div class="focus-scrub-goal"><div class="focus-goal-control"><span>今日目标</span><button id="focus-goal" type="button" popovertarget="focus-goal-menu" aria-haspopup="menu" aria-expanded="false">3 小时 <span class="focus-goal-chevron" aria-hidden="true"></span></button><div id="focus-goal-menu" popover="auto" role="menu" aria-label="今日目标"><button type="button" role="menuitemradio" aria-checked="false" data-hours="1">1 小时</button><button type="button" role="menuitemradio" aria-checked="false" data-hours="2">2 小时</button><button type="button" role="menuitemradio" aria-checked="false" data-hours="3">3 小时</button><button type="button" role="menuitemradio" aria-checked="false" data-hours="4">4 小时</button><button type="button" role="menuitemradio" aria-checked="false" data-hours="5">5 小时</button><button type="button" role="menuitemradio" aria-checked="false" data-hours="6">6 小时</button><button type="button" role="menuitemradio" aria-checked="false" data-hours="7">7 小时</button><button type="button" role="menuitemradio" aria-checked="false" data-hours="8">8 小时</button></div></div><p class="focus-scrub-daily">今日 <span id="focus-page-total">0</span> / <span id="focus-page-goal">3</span> 小时</p></div>
+              <div class="focus-page-actions"><button id="focus-page-start" class="focus-scrub-primary" type="button" aria-label="开始专注"><span class="focus-control-icon" aria-hidden="true"></span><span id="focus-page-start-label">开始专注</span></button><button id="focus-page-end" class="wb-link" type="button" hidden>结束</button></div>
+            </footer>
+          </section>
+        </section>
       </section>
     </main>
     <dialog id="home-picker" class="home-picker" aria-labelledby="home-picker-title"><header><h2 id="home-picker-title">全部干员</h2><button id="home-picker-close" class="wb-link" type="button">关闭</button></header><input id="home-picker-search" type="search" placeholder="搜索干员或时装" aria-label="搜索干员或时装" aria-controls="home-picker-options"><div id="home-picker-options" class="home-picker-options"></div><p id="home-picker-status" class="sr-only" role="status"></p></dialog>
-    <dialog id="delete-reminder-dialog" class="wb-dialog"><form method="dialog"><h2>删除这条提醒？</h2><p id="delete-reminder-description"></p><div class="dialog-actions"><button value="cancel">取消</button><button value="delete">删除提醒</button></div></form></dialog>
-    <dialog id="about-dialog" class="wb-dialog"><form method="dialog"><h2>关于 Lappy</h2><p>干员与动作素材来自 PRTS.WIKI。</p><p>本地保存偏好、提醒与专注记录。</p><p>联系开发者：caoruizhi17@gmail.com</p><p>GitHub / 小红书：@iamcaoshiqi</p><button class="wb-button" value="close">关闭</button></form></dialog>
-    <dialog id="focus-end-dialog" class="wb-dialog"><form method="dialog"><h2>提前结束专注？</h2><p>已专注时间会计入今日目标，本次不会标为完成。</p><div class="dialog-actions"><button value="cancel">继续专注</button><button value="end">结束专注</button></div></form></dialog>
+    <dialog id="delete-reminder-dialog" class="wb-dialog" aria-labelledby="delete-reminder-title" aria-describedby="delete-reminder-description"><form method="dialog"><h2 id="delete-reminder-title">删除这条提醒？</h2><p id="delete-reminder-description"></p><p id="delete-reminder-error" role="alert" hidden></p><div class="dialog-actions"><button value="cancel" autofocus>取消</button><button value="delete">删除</button></div></form></dialog>
+    <dialog id="about-dialog" class="wb-dialog" aria-labelledby="about-title">
+      <form method="dialog">
+        <img class="about-app-icon" src="./assets/app-icon.png" alt="">
+        <h2 id="about-title">关于 Lappy</h2>
+        <p>干员与动作素材来自 PRTS.WIKI。</p>
+        <div class="about-platforms">
+          <p class="about-platform"><img data-about-icon="github" alt=""><span>GitHub · @iamcaoshiqi</span></p>
+          <p class="about-platform"><img data-about-icon="xiaohongshu" alt=""><span>小红书 · @iamcaoshiqi</span></p>
+        </div>
+        <button class="wb-button" value="close">关闭</button>
+      </form>
+    </dialog>
+    <dialog id="focus-end-dialog" class="wb-dialog" aria-labelledby="focus-end-title" aria-describedby="focus-end-description">
+      <h2 id="focus-end-title">提前结束专注？</h2>
+      <p id="focus-end-description">已专注时间会计入今日目标，本次不会标为完成。</p>
+      <div class="focus-end-slide">
+        <span class="focus-end-slide-label" aria-hidden="true">滑动结束专注</span>
+        <div id="focus-end-handle" role="slider" tabindex="0" aria-label="滑动结束专注" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-describedby="focus-end-keyboard"><span aria-hidden="true">→</span></div>
+      </div>
+      <span id="focus-end-keyboard" class="sr-only">向右拖过确认线后松手结束。键盘按右方向键或 End 移至末端，再按 Enter 确认；Esc 取消。</span>
+      <form method="dialog"><button class="focus-end-cancel" value="cancel" autofocus>继续专注</button></form>
+    </dialog>
     <p id="workbench-feedback" class="wb-toast" role="status" hidden></p>
     <script src="./focus-timer.js"></script>
+    <script src="./focus-timeline.js"></script>
+    <script src="./focus-duration-picker.js"></script>
     <script src="./reminder-model.js"></script>
     <script src="./operator-selection.js"></script>
+    <script src="./artwork-layout.js"></script>
+    <script src="./reminder-pickers.js"></script>
     <script src="./renderer.js"></script>
     <script src="./workbench.js"></script>
   </body>

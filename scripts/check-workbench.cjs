@@ -49,11 +49,11 @@ try {
  assert.equal(await page.locator('#home-name').textContent(),'维什戴尔');
  await page.reload(); await page.waitForSelector('.home-portrait');
  assert.equal(await page.locator('#home-name').textContent(),'维什戴尔');
- const homeArt=await page.locator('.home-art').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
- assert.ok(decodeURI(homeArt).includes('详情-维什戴尔.png'));
+ const homeArt=await page.locator('.home-art img').getAttribute('src');
+ assert.ok(decodeURI(homeArt).includes('立绘/wisadel.png'));
  await page.locator('#home-detail').click();
  assert.equal(await page.locator('#detail-name').textContent(),'维什戴尔');
- assert.equal(await page.locator('#operator-banner').evaluate(el=>getComputedStyle(el).backgroundImage),homeArt);
+ assert.equal(await page.locator('#operator-banner img').getAttribute('src'),homeArt);
  await page.locator('.nav-item[data-view="operator"]').click();
  assert.ok(await page.locator('#operator-list-page').isVisible());
  await page.locator('#operator-search').fill('');
@@ -81,7 +81,8 @@ try {
  await page.screenshot({path:outputDir+'/workbench-dark-large.png'});
  await page.locator('#home-all-reminders').click();
  await page.locator('#reminder-content').fill('工作台验收提醒');
- await page.locator('#reminder-repeat').selectOption('daily');
+ await page.locator('#reminder-repeat-trigger').click();
+ await page.getByRole('option',{name:'每天',exact:true}).click();
  await page.locator('#reminder-form button[type="submit"]').click();
  await page.locator('.nav-item[data-view="home"]').click();
  assert.ok((await page.locator('#home-reminders').textContent()).includes('工作台验收提醒'));
@@ -106,7 +107,7 @@ try {
    await page.locator(`.asset-row[data-action-id="${action}"]`).click();
    await page.waitForFunction(()=>document.querySelector('#preview-video').readyState>=2);
   }
-  assert.ok(await page.locator('#action-preview').isVisible());
+  assert.ok(await page.locator('.asset-row.active #preview-video').isVisible());
   await page.locator('.nav-item[data-view="reminders"]').click();
   assert.ok(await page.locator('#preview-video').evaluate(video=>video.paused));
   await page.screenshot({path:outputDir+`/reminders-${theme}.png`});
@@ -120,7 +121,7 @@ try {
   await page.locator('#focus-settings').click();
   await page.screenshot({path:outputDir+`/focus-${theme}.png`});
   await page.locator('#focus-page-start').click();
-  assert.equal(await page.locator('#focus-page-status').textContent(),'剩余时间');
+  assert.equal(await page.locator('#focus-page-status').textContent(),'专注中');
   await page.locator('#focus-page-start').click();
   assert.equal(await page.locator('#focus-page-status').textContent(),'已暂停');
   await page.locator('#focus-page-end').click();
@@ -128,7 +129,7 @@ try {
   await page.locator('.nav-item[data-view="home"]').click();
  }
  await page.locator('.nav-item[data-view="reminders"]').click();
- await page.locator('.reminder-item button').filter({hasText:'编辑'}).first().click();
+ await page.locator('.reminder-item').getByRole('button', {name:/^编辑 /}).first().click();
  await page.locator('#reminder-content').fill('已修改验收提醒');
  await page.locator('#reminder-note').fill('保留详细内容');
  await page.locator('#save-reminder').click();
@@ -162,15 +163,20 @@ try {
  await menu.waitForFunction(()=>document.documentElement.dataset.appearance==='dark');
  await menu.locator('.pet-action').filter({hasText:'睡觉'}).click();
  assert.ok((await menu.locator('.pet-action.active').textContent()).includes('睡觉'));
+ const bubblePromise=app.waitForEvent('window');
  await page.evaluate(()=>window.desktopPet.showReminder({content:'气泡验收',time:'19:00',operatorId:'lappland',actionId:'relax'}));
- await pet.waitForSelector('#reminder-bubble:not([hidden])');
- assert.equal(await pet.locator('#bubble-content').textContent(),'气泡验收');
- await pet.screenshot({path:outputDir+'/pet-bubble-dark.png'});
- await pet.locator('#bubble-open').click();
+ const bubble=await bubblePromise;
+ await bubble.waitForSelector('#reminder-bubble');
+ assert.equal(await bubble.locator('#bubble-content').textContent(),'气泡验收');
+ await bubble.screenshot({path:outputDir+'/pet-bubble-dark.png'});
+ await bubble.locator('#bubble-open').click();
  await page.waitForSelector('#reminders-view.view-active');
  const catalog=await page.evaluate(()=>window.desktopPet.getOperators());
- assert.ok(catalog.operators.every(op=>op.resourceOperatorId==='lappland'));
- assert.ok(catalog.operators.every(op=>op.actions.every(action=>decodeURI(action.src).includes('/Lappland/拉普兰德-默认-基建-'))));
+ for (const op of catalog.operators) {
+  const expected = op.id;
+  assert.equal(op.resourceOperatorId, expected);
+  assert.ok(op.actions.every(action => decodeURI(action.src).toLowerCase().includes(`/${expected}/`)));
+ }
  await page.evaluate(()=>localStorage.setItem('desktop-lappland:home-operator','removed-operator'));
  await page.reload(); await page.waitForSelector('.home-portrait');
  assert.equal(await page.locator('#home-name').textContent(),'拉普兰德');

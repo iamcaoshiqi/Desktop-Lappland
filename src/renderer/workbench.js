@@ -2,12 +2,24 @@ const appearanceQuery = matchMedia('(prefers-color-scheme: dark)');
 const appearanceKey = 'desktop-lappland:appearance';
 let appearance = localStorage.getItem(appearanceKey) || 'system';
 const homeOperatorKey = 'desktop-lappland:home-operator';
-let homeOperatorId = localStorage.getItem(homeOperatorKey) || 'lappland';
+let homeOperatorId = localStorage.getItem(homeOperatorKey);
+const homeQuickChoicesKey = 'desktop-lappland:home-quick-choices';
+let homeQuickChoices = loadJson(homeQuickChoicesKey, null);
 let feedbackTimeout;
 const focusSaved = loadJson('desktop-lappland:focus', {});
 let focusTimer = new FocusTimer(1500, focusSaved.timer);
 let focusTotals = focusSaved.totals || {};
 let focusGoal = Number(focusSaved.goal) || 3;
+const homeFocusTimeline = new FocusTimeline(document.querySelector('#focus-timeline'));
+const pageFocusTimeline = new FocusTimeline(document.querySelector('#focus-page-timeline'));
+const focusDurationPicker = new FocusDurationPicker(
+  document.querySelector('#focus-duration'), document.querySelector('#focus-duration-presets'), {
+    onChange: setFocusDuration,
+    onPreview: minutes => {
+      if (focusTimer.status === 'ready') document.querySelector('#focus-page-clock').textContent = String(Number(minutes.toFixed(2)));
+    }
+  }
+);
 
 function applyAppearance() {
   const dark = appearance === 'dark' || (appearance === 'system' && appearanceQuery.matches);
@@ -52,6 +64,8 @@ function applySidebar(collapsed) {
   document.querySelectorAll('.nav-item').forEach(button => button.setAttribute('aria-label', button.textContent.trim()));
 }
 applySidebar(localStorage.getItem('desktop-lappland:sidebar-collapsed') === 'true');
+// Restore the saved layout before enabling transitions on user interactions.
+requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('sidebar-ready')));
 sidebarToggle.addEventListener('click', () => {
   const collapsed = !document.body.classList.contains('sidebar-collapsed');
   applySidebar(collapsed);
@@ -68,66 +82,179 @@ function workbenchFeedback(message) {
   feedback.textContent = message;
   feedback.hidden = false;
   clearTimeout(feedbackTimeout);
-  feedbackTimeout = setTimeout(() => { feedback.hidden = true; }, 5000);
+  feedbackTimeout = setTimeout(() => { feedback.hidden = true; }, 2000);
 }
 function homeOperator() {
   return resolveHomeOperator(operators, homeOperatorId);
 }
-function renderWorkbenchReminders() {
-  const today = formatDateValue(new Date());
-  const list = reminders.filter(item => (item.daily || item.date === today) && !ReminderModel.isCompleted(item))
-    .filter(item => !hideExpiredToggle.checked || !getReminderMeta(item).expired)
-    .sort((a, b) => a.time.localeCompare(b.time)).slice(0, 2);
+let homeReminderDay = formatDateValue(new Date());
+const homeCompletedIds = new Set();
+let homeReminderRun = 0;
+let homeFallAnimations = [];
+const homeReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function resetHomeReminderSession() {
+  homeReminderRun++;
+  for (const animation of homeFallAnimations) animation.cancel();
+  homeFallAnimations = [];
+  homeCompletedIds.clear();
+  homeReminderDay = formatDateValue(new Date());
   const container = document.querySelector('#home-reminders');
-  container.replaceChildren();
+  container.classList.remove('is-celebrating');
+  container.style.height = '';
+  container.querySelectorAll('.is-falling').forEach(row => row.classList.remove('is-falling'));
+}
+async function finishHomeReminders(animate) {
+  const container = document.querySelector('#home-reminders');
+  const run = ++homeReminderRun;
+  const restoreFocus = container.contains(document.activeElement);
+  if (animate && !homeReducedMotion.matches && !document.hidden) {
+    const bounds = container.getBoundingClientRect();
+    container.style.height = `${Math.ceil(bounds.height)}px`;
+    container.classList.add('is-celebrating');
+    const rows = [...container.querySelectorAll('.today-row')];
+    rows.forEach(row => { row.querySelector('button').disabled = true; });
+    homeFallAnimations = rows.filter(row => {
+      const rect = row.getBoundingClientRect();
+      return rect.bottom > bounds.top && rect.top < bounds.bottom;
+    }).map((row, index) => {
+      row.classList.add('is-falling');
+      const distance = bounds.bottom - row.getBoundingClientRect().top + 42;
+      const direction = index % 2 ? 1 : -1;
+      return row.animate([
+        {transform:'translate(0, 0) rotate(0)',opacity:1},
+        {transform:`translate(0, -3px) rotate(${direction * 2}deg)`,opacity:1,offset:.16},
+        {transform:`translate(${direction * 10}px, ${distance}px) rotate(${direction * 12}deg)`,opacity:0}
+      ],{duration:560,delay:180 + index * 45,easing:'cubic-bezier(.4, 0, .85, .45)',fill:'forwards'});
+    });
+    await Promise.all(homeFallAnimations.map(animation => animation.finished.catch(() => {})));
+  }
+  if (run !== homeReminderRun) return;
+  resetHomeReminderSession();
+  renderWorkbenchReminders();
+  document.querySelector('#home-reminder-status').textContent = '今日提醒已全部完成';
+  if (restoreFocus && document.body.dataset.view === 'home' && (document.activeElement === document.body || container.contains(document.activeElement))) document.querySelector('#home-all-reminders').focus({preventScroll:true});
+}
+function renderWorkbenchReminders() {
+  const now = new Date();
+  if (homeReminderDay !== formatDateValue(now)) resetHomeReminderSession();
+  const summary = ReminderModel.todaySummary(reminders, now);
+  const container = document.querySelector('#home-reminders');
+  if (homeFallAnimations.length) {
+    if (summary.allCompleted) return;
+    resetHomeReminderSession();
+  }
+  const list = summary.items.filter(item => !hideExpiredToggle.checked || !getReminderMeta(item, now).expired)
+    .filter(item => !ReminderModel.isCompleted(item, now) || homeCompletedIds.has(item.id));
+  const focusedId = container.contains(document.activeElement) ? document.activeElement.closest('[data-reminder-id]')?.dataset.reminderId : null;
+  const existing = new Map([...container.querySelectorAll('.today-row')].map(row => [row.dataset.reminderId,row]));
+  container.querySelector('.today-empty')?.remove();
+  for (const [id,row] of existing) if (!list.some(item => item.id === id)) row.remove();
   if (!list.length) {
     const empty = document.createElement('p');
     empty.className = 'wb-muted today-empty';
-    empty.textContent = '今天暂无提醒，安心做自己的事。';
+    if (summary.allCompleted) {
+      empty.classList.add('all-complete');
+      empty.append(createReminderIcon('completed'));
+    }
+    const text = document.createElement('span');
+    text.textContent = summary.allCompleted ? '今日提醒已全部完成' : summary.pendingCount ? '其余到期提醒已隐藏' : '今天暂无提醒，安心做自己的事。';
+    empty.append(text);
     container.append(empty);
   }
-  for (const reminder of list) {
-    const row = document.createElement('div');
-    row.className = 'today-row';
-    const time = document.createElement('time');
-    time.textContent = reminder.time;
-    const detail = document.createElement('div');
-    const title = document.createElement('strong');
-    title.textContent = reminder.content;
-    const note = document.createElement('small');
-    note.textContent = reminder.daily ? '每日提醒' : (getReminderMeta(reminder).expired ? '已到期' : '今日提醒');
-    detail.append(title, note);
-    row.append(time, detail);
-    container.append(row);
+  for (const [index,reminder] of list.entries()) {
+    let row = existing.get(reminder.id);
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'today-row';
+      row.dataset.reminderId = reminder.id;
+      row.setAttribute('role','listitem');
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'today-toggle';
+      const box = document.createElement('span');
+      box.className = 'reminder-check-box';
+      box.append(createReminderIcon('completed'));
+      toggle.append(box);
+      toggle.addEventListener('click', async event => {
+        if (reminderSavePending || homeFallAnimations.length) return;
+        const run = homeReminderRun;
+        const day = homeReminderDay;
+        const wasRetained = homeCompletedIds.has(reminder.id);
+        homeCompletedIds.add(reminder.id);
+        const saved = await setReminderCompleted(reminder.id);
+        if (run !== homeReminderRun || day !== formatDateValue(new Date()) || document.body.dataset.view !== 'home') return;
+        if (!saved) {
+          if (!wasRetained) homeCompletedIds.delete(reminder.id);
+          renderWorkbenchReminders();
+          return;
+        }
+        if (ReminderModel.todaySummary(reminders).allCompleted) {
+          finishHomeReminders(event.detail > 0);
+        } else {
+          const item = reminders.find(item => item.id === reminder.id);
+          if (!item) return;
+          document.querySelector('#home-reminder-status').textContent = `${ReminderModel.isCompleted(item) ? '已完成' : '已恢复'}：${item.content}`;
+        }
+      });
+      const detail = document.createElement('div');
+      detail.className = 'today-copy';
+      detail.append(document.createElement('strong'),document.createElement('time'));
+      row.append(toggle, detail);
+    }
+    const done = ReminderModel.isCompleted(reminder, now);
+    row.classList.toggle('done',done);
+    const toggle = row.querySelector('button');
+    toggle.disabled = reminderSavePending;
+    toggle.setAttribute('aria-label',`${done ? '恢复' : '完成'} ${reminder.content}`);
+    toggle.setAttribute('aria-pressed',String(done));
+    row.querySelector('strong').textContent = reminder.content;
+    const time = row.querySelector('time');
+    time.dateTime = `${homeReminderDay}T${reminder.time}`;
+    time.textContent = `今天 ${reminder.time}${reminder.daily ? ' · 每天' : ''}${!done && getReminderMeta(reminder,now).expired ? ' · 已到期' : ''}`;
+    // Keep the focused DOM node and its check transition across save broadcasts.
+    if (container.children[index] !== row) container.insertBefore(row,container.children[index] || null);
   }
+  if (focusedId && !list.some(item => item.id === focusedId)) document.querySelector('#home-all-reminders').focus({preventScroll:true});
 }
+document.addEventListener('visibilitychange', () => {
+  // Invalidate the originating click even when its save has not resolved yet.
+  if (document.hidden) { resetHomeReminderSession();renderWorkbenchReminders(); }
+});
+homeReducedMotion.addEventListener('change', () => {
+  if (homeReducedMotion.matches && homeFallAnimations.length) { resetHomeReminderSession();renderWorkbenchReminders(); }
+});
 function renderWorkbench() {
   const hour = new Date().getHours();
   document.querySelector('#home-greeting').textContent = hour < 12 ? '早上好，' : hour < 18 ? '下午好，' : '晚上好，';
+  if (!operators.length) return;
+  const savedOperator = homeOperatorId ? homeOperator() : null;
+  homeQuickChoices = updateHomeQuickChoices(operators, savedOperator?.id, homeQuickChoices);
+  homeOperatorId = homeQuickChoices.slots[homeQuickChoices.activeSlot];
   const operator = homeOperator();
   if (!operator) return;
   homeOperatorId = operator.id;
   localStorage.setItem(homeOperatorKey, homeOperatorId);
-  document.querySelector('.home-art').style.setProperty('--operator-artwork', `url("${operator.artworkSrc}")`);
-  document.querySelector('.home-art').classList.toggle('artwork-missing', operator.artworkMissing);
+  ArtworkLayout.renderArtwork(document.querySelector('.home-art'), operator);
   const notice = document.querySelector('#home-resource-notice');
   notice.textContent = operator.resourceNotice;
   notice.hidden = !operator.resourceNotice;
   document.querySelector('#home-name').textContent = getAvatarTitle(operator);
   document.querySelector('#home-english').textContent = operator.subtitle;
-  document.querySelector('#home-quote').textContent = operator.id === 'lappland'
-    ? '哟，博士。\n就算我把武器带进这里，你也会原谅我的对吧。' : `${getAvatarTitle(operator)}，准备好陪伴博士。`;
+  document.querySelector('#home-quote').textContent = operator.introduction || '';
   const portraits = document.querySelector('#home-portraits');
   portraits.replaceChildren();
-  const choices = getHomeQuickChoices(operators, operator.id);
-  for (const item of choices) {
+  localStorage.setItem(homeQuickChoicesKey, JSON.stringify(homeQuickChoices));
+  const choices = homeQuickChoices.slots.map(id => operators.find(item => item.id === id));
+  for (const [index, item] of choices.entries()) {
+    const selected = index === homeQuickChoices.activeSlot;
     const button = document.createElement('button');
     button.className = 'home-portrait';
     button.dataset.operatorId = item.id;
     button.setAttribute('role', 'radio');
-    button.setAttribute('aria-checked', String(item.id === operator.id));
+    button.setAttribute('aria-checked', String(selected));
     button.setAttribute('aria-label', [getAvatarTitle(item), item.avatarSubtitle].filter(Boolean).join(' · '));
-    button.tabIndex = item.id === operator.id ? 0 : -1;
+    button.tabIndex = selected ? 0 : -1;
     const img = document.createElement('img');
     img.src = item.portraitSrc;
     img.alt = '';
@@ -142,10 +269,17 @@ function renderWorkbench() {
     label.className = 'home-portrait-label';
     label.textContent = getAvatarTitle(item);
     button.append(avatar, label);
+    if (item.avatarSubtitle) {
+      const skin = document.createElement('small');
+      skin.className = 'home-portrait-skin';
+      skin.textContent = item.avatarSubtitle;
+      button.append(skin);
+    }
     button.addEventListener('click', () => {
+      homeQuickChoices.activeSlot = index;
       homeOperatorId = item.id;
       renderWorkbench();
-      document.querySelector(`.home-portrait[data-operator-id="${item.id}"]`).focus();
+      document.querySelector('.home-portrait[aria-checked="true"]').focus();
     });
     portraits.append(button);
   }
@@ -269,15 +403,20 @@ function renderFocus() {
   }
   const remaining = focusTimer.remaining();
   const progress = Math.round((1 - remaining / focusTimer.duration) * 100);
-  document.querySelectorAll('.focus-ring').forEach(ring => {
+  document.querySelectorAll('.focus-timeline').forEach(ring => {
     ring.style.setProperty('--focus-progress', `${progress}%`);
     ring.setAttribute('aria-valuenow', String(progress));
     ring.setAttribute('aria-valuetext', `${progress}%，${{ ready: '准备开始', running: '专注中', paused: '已暂停', finished: '已完成' }[focusTimer.status]}`);
   });
   document.querySelector('#focus-clock').textContent = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
   const status = focusTimer.status;
-  document.querySelector('#focus-status').textContent = { ready: '准备开始', running: '专注中', paused: '已暂停', finished: '已完成' }[status];
-  document.querySelector('#focus-start').textContent = { ready: '开始专注', running: '暂停', paused: '继续专注', finished: '再次开始' }[status];
+  const statusText = { ready: '准备开始', running: '专注中', paused: '已暂停', finished: '已完成' }[status];
+  const statusNode = document.querySelector('#focus-status');
+  if (statusNode.textContent !== statusText) statusNode.textContent = statusText;
+  document.querySelector('.home-focus-card').dataset.focusState = status;
+  document.querySelector('#focus-start-label').textContent = { ready: '开始', running: '暂停', paused: '继续', finished: '再次开始' }[status];
+  document.querySelector('#focus-start').setAttribute('aria-label', { ready: '开始专注', running: '暂停专注', paused: '继续专注', finished: '再次开始' }[status]);
+  homeFocusTimeline.update(focusTimer);
   document.querySelector('#focus-end').hidden = status !== 'running' && status !== 'paused';
   document.querySelector('#focus-settings').textContent = ['running','paused'].includes(status) ? '查看专注' : '设置时长';
   renderFocusPage();
@@ -294,9 +433,66 @@ document.querySelector('#focus-start').addEventListener('click', () => {
 document.querySelector('#focus-settings').addEventListener('click', () => {
   setActiveView('focus');
   renderFocusPage();
+  document.querySelector('#focus-page-title').focus({preventScroll:true});
 });
 const endDialog = document.querySelector('#focus-end-dialog');
-document.querySelector('#focus-end').addEventListener('click', () => endDialog.showModal());
+const endHandle = document.querySelector('#focus-end-handle');
+const endTrack = endHandle.parentElement;
+let endDrag = null;
+let endProgress = 0;
+function paintEndProgress(progress) {
+  endProgress = Math.max(0, Math.min(1, progress));
+  const distance = endTrack.clientWidth - endHandle.offsetWidth - 12;
+  endHandle.style.transform = `translateX(${endProgress * distance}px)`;
+  endHandle.setAttribute('aria-valuenow', String(Math.round(endProgress * 100)));
+  endHandle.setAttribute('aria-valuetext', endProgress >= .85 ? '松手确认结束' : '向右滑动结束专注');
+  endTrack.classList.toggle('is-ready', endProgress >= .85);
+}
+function resetEndSlide() {
+  const pointer = endDrag?.id;
+  endDrag = null;
+  if (pointer !== undefined && endHandle.hasPointerCapture(pointer)) endHandle.releasePointerCapture(pointer);
+  endTrack.classList.remove('is-dragging');
+  paintEndProgress(0);
+}
+function openFocusEndDialog() {
+  endDialog.returnValue = '';
+  endDialog.showModal();
+  resetEndSlide();
+}
+endHandle.addEventListener('pointerdown', event => {
+  if (endDrag || event.button !== 0 || !event.isPrimary) return;
+  event.preventDefault();
+  endHandle.focus({preventScroll:true});
+  endDrag = {id:event.pointerId, x:event.clientX, progress:endProgress};
+  endHandle.setPointerCapture(event.pointerId);
+  endTrack.classList.add('is-dragging');
+});
+endHandle.addEventListener('pointermove', event => {
+  if (endDrag?.id !== event.pointerId) return;
+  const distance = endTrack.clientWidth - endHandle.offsetWidth - 12;
+  paintEndProgress(endDrag.progress + (event.clientX - endDrag.x) / distance);
+});
+endHandle.addEventListener('pointerup', event => {
+  if (endDrag?.id !== event.pointerId) return;
+  const confirmed = endProgress >= .85;
+  resetEndSlide();
+  if (confirmed) endDialog.close('end');
+});
+for (const name of ['pointercancel', 'lostpointercapture']) endHandle.addEventListener(name, resetEndSlide);
+endHandle.addEventListener('keydown', event => {
+  if (event.metaKey || event.ctrlKey || event.altKey || endDrag) return;
+  if (!['ArrowRight','ArrowLeft','Home','End','Enter',' '].includes(event.key)) return;
+  event.preventDefault();
+  if (event.key === 'Enter' || event.key === ' ') {
+    if (endProgress >= .85) endDialog.close('end');
+  } else paintEndProgress(event.key === 'Home' ? 0 : event.key === 'End' ? 1 : endProgress + (event.key === 'ArrowRight' ? .1 : -.1));
+});
+endHandle.addEventListener('blur', resetEndSlide);
+endDialog.addEventListener('close', resetEndSlide);
+window.addEventListener('blur', resetEndSlide);
+document.addEventListener('visibilitychange', () => { if (document.hidden) resetEndSlide(); });
+document.querySelector('#focus-end').addEventListener('click', () => openFocusEndDialog());
 endDialog.addEventListener('close', () => {
   if (endDialog.returnValue !== 'end') return;
   renderFocus();
@@ -310,28 +506,61 @@ setInterval(renderFocus, 1000);
 setInterval(renderWorkbenchReminders, 30000);
 
 function renderFocusPage() {
-  const active = ['running','paused'].includes(focusTimer.status);
-  document.querySelector('#focus-page-clock').textContent = document.querySelector('#focus-clock').textContent;
-  document.querySelector('#focus-page-status').textContent = {ready:'本次时长',running:'剩余时间',paused:'已暂停',finished:'已完成'}[focusTimer.status];
-  document.querySelector('#focus-page-title').textContent = active ? `${getAvatarTitle(homeOperator() || {name:'干员'})}正在陪伴你` : focusTimer.status === 'finished' ? '本次专注已完成' : '开始一段专注';
-  document.querySelector('#focus-page-fields').hidden = active;
-  document.querySelector('#focus-page-hint').hidden = !active;
+  const status = focusTimer.status;
+  const active = ['running','paused'].includes(status);
+  const ready = status === 'ready';
+  document.querySelector('.focus-page').dataset.focusState = status;
+  document.querySelector('#focus-duration').hidden = !ready;
+  document.querySelector('#focus-page-timeline').hidden = ready;
+  focusDurationPicker.update(focusTimer.duration / 60, active);
+  pageFocusTimeline.update(focusTimer);
+  const clock = document.querySelector('#focus-page-clock');
+  clock.textContent = ready ? String(Number(focusDurationPicker.previewMinutes.toFixed(2))) : document.querySelector('#focus-clock').textContent;
+  clock.setAttribute('aria-label', ready ? '本次时长' : '剩余时间');
+  document.querySelector('#focus-page-unit').hidden = !ready;
+  const statusText = {ready:'准备开始',running:'专注中',paused:'已暂停',finished:'已完成'}[status];
+  const statusNode = document.querySelector('#focus-page-status');
+  if (statusNode.textContent !== statusText) statusNode.textContent = statusText;
+  document.querySelector('#focus-duration-hint').textContent = ready ? '拖动刻度选择时长' : status === 'finished' ? '选择下一段时光' : '';
   document.querySelector('#focus-page-end').hidden = !active;
-  document.querySelector('#focus-page-start').textContent = document.querySelector('#focus-start').textContent;
-  document.querySelector('#focus-goal-caption').textContent = `今日目标 ${focusGoal} 小时`;
-  document.querySelector('#focus-goal').value = String(focusGoal);
-  const duration = document.querySelector('#focus-duration');
-  const minutes = String(focusTimer.duration / 60);
-  if (![...duration.options].some(option => option.value === minutes)) duration.add(new Option(`${minutes} 分钟`, minutes));
-  duration.value = minutes;
+  document.querySelector('#focus-page-start').setAttribute('aria-label', document.querySelector('#focus-start').getAttribute('aria-label'));
+  document.querySelector('#focus-page-start-label').textContent = {ready:'开始专注',running:'暂停',paused:'继续',finished:'再次开始'}[status];
+  document.querySelector('#focus-page-total').textContent = ((Number(focusTotals[formatDateValue(new Date())]) || 0) / 3600).toFixed(1).replace(/\.0$/, '');
+  document.querySelector('#focus-page-goal').textContent = focusGoal;
+  document.querySelector('#focus-goal').innerHTML = `${focusGoal} 小时 <span class="focus-goal-chevron" aria-hidden="true"></span>`;
+  document.querySelectorAll('#focus-goal-menu button').forEach(button => button.setAttribute('aria-checked', String(Number(button.dataset.hours) === focusGoal)));
 }
 document.querySelector('#focus-page-start').addEventListener('click', () => document.querySelector('#focus-start').click());
-document.querySelector('#focus-page-end').addEventListener('click', () => endDialog.showModal());
-document.querySelector('#focus-duration').addEventListener('change', event => {
-  focusTimer = new FocusTimer(Number(event.target.value) * 60); saveFocus(); renderFocus();
+document.querySelector('#focus-page-end').addEventListener('click', () => openFocusEndDialog());
+function setFocusDuration(minutes) {
+  if (['running','paused'].includes(focusTimer.status)) return;
+  focusTimer = new FocusTimer(minutes * 60); saveFocus(); renderFocus();
+}
+const goalMenu = document.querySelector('#focus-goal-menu');
+const goalTrigger = document.querySelector('#focus-goal');
+goalMenu.addEventListener('toggle', event => {
+  const open = event.newState === 'open';
+  goalTrigger.setAttribute('aria-expanded', String(open));
+  if (open) {
+    const rect = goalTrigger.getBoundingClientRect();
+    goalMenu.style.left = `${Math.min(rect.left, innerWidth - 184)}px`;
+    goalMenu.style.top = `${Math.max(12, rect.top - goalMenu.offsetHeight - 8)}px`;
+    goalMenu.querySelector('[aria-checked="true"]')?.focus();
+  }
 });
-document.querySelector('#focus-goal').addEventListener('change', event => {
-  focusGoal = Number(event.target.value); saveFocus(); renderFocus();
+goalMenu.addEventListener('click', event => {
+  const button = event.target.closest('[data-hours]');
+  if (!button) return;
+  focusGoal = Number(button.dataset.hours);
+  saveFocus(); renderFocus(); goalMenu.hidePopover(); goalTrigger.focus();
+});
+goalMenu.addEventListener('keydown', event => {
+  const buttons = [...goalMenu.querySelectorAll('button')];
+  const index = buttons.indexOf(document.activeElement);
+  if (['ArrowDown','ArrowUp','Home','End'].includes(event.key)) {
+    event.preventDefault();
+    buttons[event.key === 'Home' ? 0 : event.key === 'End' ? 7 : (index + (event.key === 'ArrowDown' ? 1 : 7)) % 8].focus();
+  }
 });
 
 document.querySelector('#focus-back').addEventListener('click', () => {

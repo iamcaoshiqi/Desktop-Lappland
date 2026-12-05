@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lappy · 图标动效</title>
+<link rel="stylesheet" href="../../../src/appearance.css">
+<link rel="stylesheet" href="../../../src/renderer/styles.css">
+<link rel="stylesheet" href="../../../src/renderer/workbench.css">
+<link rel="stylesheet" href="../../../src/renderer/pages.css">
+<style>
+  body {min-width:0;min-height:0}
+  .app-shell {min-height:560px;height:100vh}
+  .motion-content {--sidebar-text:var(--wb-text);--sidebar-muted:var(--wb-muted);--sidebar-selected:color-mix(in srgb,var(--wb-text) 9%,transparent);--sidebar-hover:color-mix(in srgb,var(--wb-text) 5%,transparent);display:flex;flex-direction:column;justify-content:center;min-width:0;padding:40px 24px}
+  .motion-heading {display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .motion-heading h1 {font-size:25px;line-height:1.4;font-weight:500;letter-spacing:-.5px;margin:0}
+  .motion-content p {font-size:13px;line-height:1.8;color:var(--wb-muted);margin:12px 0 0}
+  .preview-themes {display:flex;flex-shrink:0;gap:3px;padding:4px;border-radius:10px;background:var(--sidebar-hover)}
+  .preview-themes button {padding:7px 12px;border:0;border-radius:7px;background:transparent;color:var(--wb-muted);font-size:12px}
+  .preview-themes [aria-pressed=true] {background:var(--sidebar-selected);color:var(--wb-text)}
+  .motion-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:40px}
+  .motion-sample.nav-item {height:172px;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:24px;padding:20px 8px;margin:0;border-radius:16px}
+  .motion-sample .nav-icon {width:56px;height:56px;overflow:visible;flex-shrink:0}
+  .motion-sample span {font-size:13px;opacity:1!important;transform:none!important}
+  .motion-content .preview-note {margin-top:28px;font-size:12px;opacity:.75}
+  @media(max-width:1100px) {.motion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.motion-sample.nav-item{height:150px}.motion-heading{align-items:start;flex-direction:column}.motion-content{padding:24px 14px}}
+  @media(max-height:700px) {.motion-grid{margin-top:24px}.motion-sample.nav-item{height:130px}.motion-content .preview-note{margin-top:16px}}
+</style>
+</head>
+<body data-view="home" data-input="pointer">
+<main class="app-shell">
+<aside class="sidebar">
+        <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="收起侧栏" aria-expanded="true" aria-controls="main-navigation">
+          <svg class="sidebar-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="sidebar-toggle-fill" d="M6 4h3v16H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" fill="currentColor" stroke="none"/>
+            <rect x="3" y="4" width="18" height="16" rx="3"/>
+            <path class="sidebar-toggle-divider" d="M9 4v16"/><path class="sidebar-toggle-dots" d="M5.7 8h.6m-.6 4h.6m-.6 4h.6"/>
+          </svg>
+        </button>
+        <nav id="main-navigation" class="nav-list" aria-label="主导航">
+          <button class="nav-item active" data-view="home" type="button" aria-current="page">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="nav-icon-roof" d="m4 10 8-6.5 8 6.5"/>
+              <path d="M4 10v9a1.5 1.5 0 0 0 1.5 1.5H9v-6h6v6h3.5A1.5 1.5 0 0 0 20 19v-9"/>
+              <path class="nav-icon-home-light" d="M9 14.5h6v6H9z" fill="currentColor" stroke="none"/>
+            </svg><span>首页</span>
+          </button>
+          <button class="nav-item" data-view="operator" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="nav-icon-card-back" d="M9 2h9a3 3 0 0 1 3 3v11"/>
+              <g class="nav-icon-card-front"><rect x="4" y="5" width="13" height="16" rx="2.5"/><circle cx="10.5" cy="11" r="2.3"/><path d="M7 17c.5-2.9 6.5-2.9 7 0"/></g>
+            </svg><span>干员与时装</span>
+          </button>
+          <button class="nav-item" data-view="reminders" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <g class="nav-icon-bell"><path d="M5 17.5h14l-1.6-2.2V10a5.4 5.4 0 0 0-10.8 0v5.3zM12 2v2.5"/></g>
+              <path class="nav-icon-bell-clapper" d="M10 20.5h4"/>
+            </svg><span>提醒</span>
+          </button>
+          <button class="nav-item" data-view="settings" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <defs><mask id="nav-settings-track-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24" style="mask-type:luminance">
+                <rect width="24" height="24" fill="white" stroke="none"/>
+                <g fill="black" stroke="none"><circle class="nav-slider-top" cx="9.5" cy="6" r="2.5"/><circle class="nav-slider-middle" cx="15.5" cy="12" r="2.5"/><circle class="nav-slider-bottom" cx="9.5" cy="18" r="2.5"/></g>
+              </mask></defs>
+              <path d="M4 6h16M4 12h16M4 18h16" mask="url(#nav-settings-track-mask)"/>
+              <circle class="nav-slider-top" cx="9.5" cy="6" r="2.5"/><circle class="nav-slider-middle" cx="15.5" cy="12" r="2.5"/><circle class="nav-slider-bottom" cx="9.5" cy="18" r="2.5"/>
+            </svg><span>设置</span>
+          </button>
+        </nav>
+      </aside>
+<section class="motion-content">
+  <header class="motion-heading"><h1>侧边栏 · 图标动效</h1><div class="preview-themes" role="group" aria-label="预览主题"><button data-theme="dark" aria-pressed="true">夜半</button><button data-theme="light" aria-pressed="false">临光</button></div></header>
+  <p>点击任意图标切换，也可以试试收起侧栏。</p>
+  <div class="motion-grid" role="group" aria-label="放大图标预览"><button class="nav-item motion-sample active" data-view="home" type="button" aria-pressed="true">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="nav-icon-roof" d="m4 10 8-6.5 8 6.5"/>
+              <path d="M4 10v9a1.5 1.5 0 0 0 1.5 1.5H9v-6h6v6h3.5A1.5 1.5 0 0 0 20 19v-9"/>
+              <path class="nav-icon-home-light" d="M9 14.5h6v6H9z" fill="currentColor" stroke="none"/>
+            </svg><span>首页</span>
+          </button>
+<button class="nav-item motion-sample" data-view="operator" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="nav-icon-card-back" d="M9 2h9a3 3 0 0 1 3 3v11"/>
+              <g class="nav-icon-card-front"><rect x="4" y="5" width="13" height="16" rx="2.5"/><circle cx="10.5" cy="11" r="2.3"/><path d="M7 17c.5-2.9 6.5-2.9 7 0"/></g>
+            </svg><span>干员与时装</span>
+          </button>
+<button class="nav-item motion-sample" data-view="reminders" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <g class="nav-icon-bell"><path d="M5 17.5h14l-1.6-2.2V10a5.4 5.4 0 0 0-10.8 0v5.3zM12 2v2.5"/></g>
+              <path class="nav-icon-bell-clapper" d="M10 20.5h4"/>
+            </svg><span>提醒</span>
+          </button>
+<button class="nav-item motion-sample" data-view="settings" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <defs><mask id="demo-settings-track-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24" style="mask-type:luminance">
+                <rect width="24" height="24" fill="white" stroke="none"/>
+                <g fill="black" stroke="none"><circle class="nav-slider-top" cx="9.5" cy="6" r="2.5"/><circle class="nav-slider-middle" cx="15.5" cy="12" r="2.5"/><circle class="nav-slider-bottom" cx="9.5" cy="18" r="2.5"/></g>
+              </mask></defs>
+              <path d="M4 6h16M4 12h16M4 18h16" mask="url(#demo-settings-track-mask)"/>
+              <circle class="nav-slider-top" cx="9.5" cy="6" r="2.5"/><circle class="nav-slider-middle" cx="15.5" cy="12" r="2.5"/><circle class="nav-slider-bottom" cx="9.5" cy="18" r="2.5"/>
+            </svg><span>设置</span>
+          </button></div>
+  <p class="preview-note">左侧为实际尺寸，右侧为放大展示。</p>
+</section>
+</main>
+<script>
+  document.addEventListener('pointerdown',()=>{document.body.dataset.input='pointer'});
+  document.addEventListener('keydown',()=>{document.body.dataset.input='keyboard'});
+  document.querySelectorAll('.nav-item').forEach(button=>{
+    button.setAttribute('aria-label',button.textContent.trim());
+    if(button.classList.contains('motion-sample'))button.setAttribute('aria-pressed',String(button.classList.contains('active')));
+    button.addEventListener('click',()=>{
+      document.querySelectorAll('.nav-item').forEach(item=>{
+        const active=item.dataset.view===button.dataset.view;
+        item.classList.toggle('active',active);
+        if(item.classList.contains('motion-sample'))item.setAttribute('aria-pressed',String(active));
+        else if(active)item.setAttribute('aria-current','page');
+        else item.removeAttribute('aria-current');
+      });
+    });
+  });
+  document.querySelector('#sidebar-toggle').addEventListener('click',event=>{
+    const collapsed=document.body.classList.toggle('sidebar-collapsed');
+    event.currentTarget.setAttribute('aria-expanded',String(!collapsed));
+    event.currentTarget.setAttribute('aria-label',collapsed?'展开侧栏':'收起侧栏');
+  });
+  document.querySelectorAll('[data-theme]').forEach(button=>button.addEventListener('click',()=>{
+    document.documentElement.dataset.appearance=button.dataset.theme;
+    document.querySelectorAll('[data-theme]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+  }));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('sidebar-ready')));
+</script>
+</body>
+</html>

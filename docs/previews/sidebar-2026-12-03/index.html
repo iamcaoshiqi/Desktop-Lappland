@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lappy · 侧边栏设计</title>
+  <style>
+    * {box-sizing:border-box}
+    body {margin:0;background:#eeeee9;color:#272b28;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;-webkit-font-smoothing:antialiased}
+    main {max-width:1400px;margin:auto;padding:42px 40px 32px}
+    header {display:flex;align-items:end;justify-content:space-between;margin-bottom:30px}
+    h1 {font-size:27px;letter-spacing:-.8px;margin:0;font-weight:600}
+    header p {margin:9px 0 0;color:#71746d;font-size:13px}
+    .themes {display:flex;padding:4px;border-radius:9px;background:#e0e1da;gap:3px}
+    .themes button {border:0;background:transparent;padding:7px 12px;border-radius:6px;color:#5b6058;cursor:pointer}
+    .themes button[aria-pressed=true] {background:#fff;color:#272b28;box-shadow:0 1px 3px #00000009}
+    .studies {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+    article {background:#fafaf7;border-radius:18px;padding:22px 20px 20px;min-width:0}
+    .heading {display:flex;align-items:center;gap:10px;margin-bottom:7px}
+    .letter {font-size:13px;color:#858b81}
+    h2 {font-size:18px;margin:0;font-weight:600;letter-spacing:-.3px}
+    .caption {font-size:12px;color:#767c73;margin:0 0 20px 21px}
+    .samples {height:610px;display:flex;gap:18px;align-items:stretch;justify-content:center}
+    .samples img {display:block;height:100%;width:auto;max-width:calc(100% - 70px);object-fit:contain;object-position:top;border-radius:12px}
+    .samples .rail {max-width:56px}
+    .icons {display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px;padding:21px 1px 18px;border-bottom:1px solid #e7e8e1}
+    .icons>div {display:flex;align-items:center;flex-direction:column;gap:10px;color:#4c554d}
+    .icons svg {width:26px;height:26px}
+    .icons .wash {fill:currentColor;fill-opacity:.1;stroke:none}
+    .icons span {font-size:10px;white-space:nowrap;color:#787f74}
+    .bottom {display:flex;justify-content:space-between;align-items:center;margin-top:16px;color:#777e72;font-size:11px}
+    a {color:#475948;text-decoration:none;font-size:12px}
+    a:hover {text-decoration:underline}
+    :focus-visible {outline:2px solid #637b58;outline-offset:4px}
+    footer {display:flex;justify-content:space-between;margin-top:24px;color:#7d8278;font-size:11px}
+    @media(max-width:900px){.studies{grid-template-columns:1fr}main{padding:24px}.samples{height:600px}header{align-items:start;gap:16px;flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><h1>Lappy · 侧边栏设计</h1><p>三套图标，三种面板气质。选中态均使用柔和底色。</p></div>
+      <div class="themes" role="group" aria-label="查看主题"><button data-theme="default" aria-pressed="true">推荐配色</button><button data-theme="dark" aria-pressed="false">夜半</button><button data-theme="light" aria-pressed="false">临光</button></div>
+    </header>
+    <div class="studies"></div>
+    <footer><span>方案 A 已接入 · <a href="./motion.html">体验图标动效 ↗</a></span><span>2026.12.03</span></footer>
+  </main>
+  <script src="./designs.js"></script>
+  <script>
+    const base='../../../output/playwright/sidebar-design/';
+    const studies=[
+      {id:'a',name:'雾面玻璃',caption:'接近参考图 · 推荐',theme:'dark',width:224},
+      {id:'b',name:'柔和浅色',caption:'更温暖，轻微双色图标',theme:'light',width:232},
+      {id:'c',name:'冷调极简',caption:'更利落，几何线条',theme:'dark',width:224}
+    ];
+    function render(theme='default'){
+      document.querySelector('.studies').innerHTML=studies.map(study=>{
+        const color=theme==='default'?study.theme:theme;
+        return `<article><div class="heading"><span class="letter">${study.id.toUpperCase()}</span><h2>${study.name}</h2></div><p class="caption">${study.caption}</p><div class="samples"><img src="${base}${study.id}-${color}-sidebar.png" alt="${study.name}展开状态"><img class="rail" src="${base}${study.id}-${color}-collapsed.png" alt="${study.name}收起状态"></div><div class="icons">${Object.entries(SidebarStudies.icons[study.id]).map(([key,svg])=>`<div>${svg}<span>${({home:'首页',operator:'干员与时装',reminders:'提醒',settings:'设置'})[key]}</span></div>`).join('')}</div><div class="bottom"><span>展开 ${study.width}px · 收起 76px</span><a href="${base}${study.id}-${color}.png" target="_blank">查看完整界面 ↗</a></div></article>`;
+      }).join('');
+    }
+    render();
+    document.querySelectorAll('[data-theme]').forEach(button=>button.addEventListener('click',()=>{
+      document.querySelectorAll('[data-theme]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+      render(button.dataset.theme);
+    }));
+  </script>
+</body>
+</html>

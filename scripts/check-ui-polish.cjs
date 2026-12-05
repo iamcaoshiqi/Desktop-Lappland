@@ -68,8 +68,8 @@ async function fullyVisible(page, selector) {
     await check('focus identifies selected companion', async()=>assert.ok((await page.locator('#focus-page-title').textContent()).includes('黍')));
     await check('focus progress reflects elapsed time', async()=>{
       await page.evaluate(()=>{focusTimer.deadline=Date.now()+focusTimer.duration*500;renderFocus();});
-      assert.ok(Number(await page.locator('#focus-view .focus-ring').getAttribute('aria-valuenow'))>=49);
-      assert.ok(Number(await page.locator('#focus-view .focus-ring').getAttribute('aria-valuenow'))<=51);
+      assert.ok(Number(await page.locator('#focus-page-timeline').getAttribute('aria-valuenow'))>=49);
+      assert.ok(Number(await page.locator('#focus-page-timeline').getAttribute('aria-valuenow'))<=51);
     });
     await page.locator('#focus-page-start').click();
     await check('focus pauses', async()=>assert.equal(await page.locator('#focus-page-status').textContent(),'已暂停'));
@@ -86,7 +86,8 @@ async function fullyVisible(page, selector) {
       assert.ok(await fullyVisible(page,'#reminder-content'));
     });
     await page.locator('#reminder-content').fill('检查默认窗口长标题与提醒完成状态');
-    await page.locator('#reminder-repeat').selectOption('daily');
+    await page.locator('#reminder-repeat-trigger').click();
+ await page.getByRole('option',{name:'每天',exact:true}).click();
     await page.locator('#save-reminder').click();
     await page.locator('.completion-toggle').first().click();
     await check('reminder completion persists',async()=>{

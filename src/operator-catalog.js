@@ -1,29 +1,14 @@
 const path = require('node:path');
+const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const snapshot = require('./data/operator-catalog.json');
+const previewLayouts = require('./data/action-preview-layout.json');
+const artworkLayouts = require('./data/artwork-layout.json');
 
-// Only retain classifications already present in the application. Notion currently
-// provides id/name/skin, so new operators must not inherit Lappland's profession.
-const categories = {
-  lappland: '近卫', lappland_skin_ezdy: '近卫',
-  splappland: '术士', splappland_skin_wxdqb: '术士',
-  shu: '重装', deepcolor: '辅助', ptilopsis: '医疗',
-  wisadel: '狙击', ulpianus: '近卫', zuole: '近卫'
-};
 const subtitles = {
   lappland: 'Lappland', splappland: 'Lappland the Decadenza',
   shu: 'Shu', deepcolor: 'Deepcolor', ptilopsis: 'Ptilopsis',
   wisadel: "Wis'adel", ulpianus: 'Ulpianus', zuole: 'Zuo Le'
-};
-
-// UI artwork can be shipped independently of the beta's shared animation set.
-const artwork = {
-  lappland: ['拉普兰德', '拉普兰德'],
-  lappland_skin_ezdy: ['拉普兰德-skin', '拉普兰德-典雅鹅爪 VER.'],
-  splappland: ['荒芜拉普兰德', '荒芜拉普兰德'],
-  splappland_skin_wxdqb: ['荒芜拉普兰德-skin', '荒芜拉普兰德-无序的谦卑VER. '],
-  zuole: ['左乐', '左乐'], shu: ['黍', '黍'], wisadel: ['维什戴尔', '维什戴尔'],
-  ulpianus: ['乌尔比安', '乌尔比安'], ptilopsis: ['白面鸮', '白面鸮'], deepcolor: ['深海色', '深海色']
 };
 
 const actionPresets = [
@@ -34,48 +19,55 @@ const actionPresets = [
 ];
 
 function buildOperatorCatalog(resourceRoot) {
-  return snapshot.entries.map(({ id, name, skin }) => ({
-    id, name, skin,
+  // Preserve existing capitalized directories on case-sensitive filesystems.
+  const directories = fs.existsSync(resourceRoot) ? fs.readdirSync(resourceRoot, { withFileTypes: true })
+    .filter(item => item.isDirectory()).map(item => item.name) : [];
+  return snapshot.entries.map(({ id, name, skin, introduction, category }) => ({
+    id, name, skin, introduction: introduction || '',
     subtitle: subtitles[id.split('_skin_')[0]] || '',
     avatarTitle: name,
     avatarSubtitle: skin === 'default' ? '' : skin,
-    category: categories[id] || '未分类',
-    // Logical identity is independent from the temporary artwork/animation set.
-    resourceId: 'lappland',
+    category: category || '未分类',
+    resourceId: id,
+    artworkComposition: artworkLayouts[id],
     source: 'Resources from PRTS.WIKI',
     theme: '#444444',
     themeSoft: 'rgba(68, 68, 68, 0.14)',
-    assetDir: path.join(resourceRoot, 'Lappland'),
-    portraitFile: path.join('UI', '头像', '头像-拉普兰德.png'),
-    largeFile: path.join('UI', '立绘_拉普兰德_2.png'),
-    bannerFile: path.join('UI', '立绘_拉普兰德_2.png'),
+    assetDir: path.join(resourceRoot, directories.find(dir => dir === id)
+      || directories.find(dir => dir.toLowerCase() === id) || id),
+    portraitFile: path.join('UI', '头像', `${id}.png`),
+    largeFile: path.join('UI', '立绘', `${id}.png`),
+    bannerFile: path.join('UI', '立绘', `${id}.png`),
     actions: actionPresets.map(action => ({
-      ...action, file: `拉普兰德-默认-基建-${action.label}-x1.webm`
+      ...action, file: `${name}-${skin === 'default' ? '默认' : skin}-基建-${action.label}-x1.webm`
     }))
   }));
 }
 function createOperatorCatalog(appRoot, resourceRoot = path.join(appRoot, '资源')) {
   const url = (...parts) => pathToFileURL(path.join(...parts)).toString();
-  const previewRoot = path.join(appRoot, 'src', 'renderer', 'assets');
-  const placeholder = url(previewRoot, 'operator-placeholder.svg');
+  const available = file => fs.existsSync(file) && fs.statSync(file).isFile() && fs.statSync(file).size > 0;
+  const placeholder = url(appRoot, 'src', 'renderer', 'assets', 'operator-placeholder.svg');
+  const image = file => available(file) ? url(file) : placeholder;
   return buildOperatorCatalog(resourceRoot).map(entry => {
-    const images = artwork[entry.id];
-    const art = entry.id === 'lappland' ? url(previewRoot, 'lappland-full.png')
-      : images ? url(resourceRoot, 'UI', '大图', `大图样式-${images[1]}.png`) : placeholder;
+    const actions = entry.actions.map(action => ({
+      ...action,
+      src: url(entry.assetDir, action.file),
+      previewLayout: previewLayouts[entry.id]?.[action.id],
+      previewSrc: image(path.join(resourceRoot, 'UI', '动作', entry.id, `${action.id}.png`))
+    }));
+    const mappedCount = entry.actions.filter(action => available(path.join(entry.assetDir, action.file))).length;
+    const portrait = image(path.join(resourceRoot, entry.portraitFile));
+    const illustration = image(path.join(resourceRoot, entry.largeFile));
     return {
       ...entry,
-      resourceOperatorId: entry.resourceId,
-      artworkMissing: !images,
-      resourceNotice: entry.id === 'lappland' ? '' : '当前动作使用拉普兰德资源',
-      portraitSrc: images ? url(resourceRoot, 'UI', '头像', `头像-${images[0]}.png`) : placeholder,
-      largeSrc: images ? url(resourceRoot, 'UI', '大图', `大图样式-${images[1]}.png`) : placeholder,
-      bannerSrc: art,
-      artworkSrc: entry.id === 'lappland' ? art : images ? url(resourceRoot, 'UI', '详情', `详情-${images[0]}.png`) : placeholder,
-      actions: entry.actions.map(action => ({
-        ...action,
-        src: url(entry.assetDir, action.file),
-        previewSrc: url(previewRoot, action.id + '.png')
-      }))
+      resourceOperatorId: entry.id,
+      artworkMissing: illustration === placeholder,
+      resourceNotice: mappedCount === actions.length ? '' : mappedCount ? '部分动作资源缺失' : '动作资源缺失',
+      portraitSrc: portrait,
+      largeSrc: illustration,
+      bannerSrc: illustration,
+      artworkSrc: illustration,
+      actions
     };
   });
 }

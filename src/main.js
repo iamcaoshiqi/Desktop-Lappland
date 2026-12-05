@@ -3,6 +3,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { createReminderService } = require('./reminder-service');
+const { createReminderWindow } = require('./reminder-window');
 
 const logDir = path.join(os.homedir(), "Library", "Logs", "Desktop Lappland");
 const logFile = path.join(logDir, "main.log");
@@ -46,8 +48,18 @@ let managerWindow;
 let petWindow;
 let petMenuWindow;
 let tray;
+let reminderPresenter;
+let reminderCheckTimer;
 let selectedOperatorId = "lappland";
 let selectedActionId = "relax";
+const reminderService = createReminderService({
+  filePath: path.join(app.getPath('userData'), 'reminders.json'),
+  notify: showPetReminder,
+  onChange: reminders => {
+    if (managerWindow && !managerWindow.isDestroyed()) managerWindow.webContents.send('reminders:changed', reminders);
+  },
+  onError: error => writeLog('reminder:error', error.message)
+});
 const preferencesPath = path.join(app.getPath("userData"), "appearance.json");
 let hasSavedPreferences = false;
 let appPreferences = { appearance: "system", petAlwaysOnTop: true };
@@ -141,13 +153,15 @@ function sendPetSelection() {
   }
 }
 
-function sendPetReminder(reminder) {
-  if (petWindow && !petWindow.isDestroyed()) {
-    petWindow.webContents.send("pet:reminder", reminder);
-  }
+async function showPetReminder(reminder) {
+  if (isQuitting) throw new Error('Application is closing');
+  createPetWindow(reminder.operatorId || selectedOperatorId, reminder.actionId || selectedActionId);
+  await reminderPresenter.show(reminder);
+  writeLog('reminder:shown', {id:reminder.id,time:reminder.time});
 }
 
 function applyPetAlwaysOnTop() {
+  reminderPresenter?.setAlwaysOnTop(petAlwaysOnTop);
   if (!petWindow || petWindow.isDestroyed()) {
     return;
   }
@@ -498,7 +512,15 @@ function createPetWindow(operatorId = selectedOperatorId, actionId = selectedAct
 }
 
 app.whenReady().then(() => {
+  if (!gotSingleInstanceLock) return;
   writeLog("app:ready");
+  reminderPresenter = createReminderWindow({
+    getPetWindow: () => petWindow,
+    getAlwaysOnTop: () => petAlwaysOnTop,
+    preload: path.join(__dirname, 'preload.js')
+  });
+  reminderCheckTimer = setInterval(() => reminderService.check(), 1000);
+  reminderService.check();
   createWindowsTray();
   showManagerWindow();
   app.on("activate", showManagerWindow);
@@ -506,6 +528,8 @@ app.whenReady().then(() => {
 
 app.on("before-quit", () => {
   isQuitting = true;
+  clearInterval(reminderCheckTimer);
+  reminderPresenter?.destroy();
   stopPetDragTimer();
 });
 
@@ -526,6 +550,8 @@ app.on("window-all-closed", () => {
 
 ipcMain.handle("app:get-preferences", () => preferencesSnapshot());
 ipcMain.handle("app:set-preferences", (_event, update) => saveAppPreferences(update));
+ipcMain.handle('reminders:get', (_event, legacy) => reminderService.initialize(legacy));
+ipcMain.handle('reminders:save', (_event, reminders) => reminderService.update(reminders));
 ipcMain.on("manager:open-reminders", () => {
   showManagerWindow();
   const send = () => managerWindow.webContents.send("manager:open-reminders");
@@ -548,15 +574,7 @@ ipcMain.handle("operators:get", () => ({
 ipcMain.handle("pet:show", (_event, selection) => {
   createPetWindow(selection.operatorId, selection.actionId);
 });
-ipcMain.handle("reminder:show", (_event, reminder) => {
-  createPetWindow(reminder.operatorId || selectedOperatorId, reminder.actionId || selectedActionId);
-  const payload = { content: reminder.content || "", time: reminder.time || "" };
-  if (petWindow.webContents.isLoading()) {
-    petWindow.webContents.once("did-finish-load", () => sendPetReminder(payload));
-    return;
-  }
-  sendPetReminder(payload);
-});
+ipcMain.handle("reminder:show", (_event, reminder) => showPetReminder(reminder));
 ipcMain.handle("pet:show-menu", (_event, petBodyBounds) => {
   showPetMenuWindow(petBodyBounds);
 });

@@ -1,0 +1,167 @@
+const { _electron } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const root = path.resolve(__dirname, '..');
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'lappy-focus-check-'));
+const output = path.join(root, 'output/playwright/focus-timeline');
+fs.mkdirSync(output, { recursive: true });
+fs.writeFileSync(path.join(profile, 'boot.cjs'), `const {app}=require('electron');require('node:os').homedir=()=>${JSON.stringify(profile)};app.setPath('userData',${JSON.stringify(path.join(profile, 'profile'))});require(${JSON.stringify(path.join(root, 'src/main.js'))});`);
+
+(async () => {
+  let app;
+  try {
+    app = await _electron.launch({ executablePath: require('electron'), args: [path.join(profile, 'boot.cjs')], colorScheme: null });
+    const page = await app.firstWindow();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    await page.waitForSelector('.home-portrait');
+    await page.evaluate(() => document.fonts.ready);
+    const state = () => page.evaluate(() => ({
+      status: focusTimer.status, remaining: focusTimer.remaining(), frame: homeFocusTimeline.frame,
+      clock: document.querySelector('#focus-clock').textContent,
+      label: document.querySelector('#focus-start').getAttribute('aria-label'),
+      total: Number(focusTotals[formatDateValue(new Date())]) || 0
+    }));
+    const home = () => page.locator('.nav-item[data-view=home]').click();
+    assert.equal((await state()).clock, '25:00');
+    const unchangedStatusMutations = await page.evaluate(async () => {
+      let mutations = 0;
+      const observer = new MutationObserver(records => { mutations += records.length; });
+      observer.observe(document.querySelector('#focus-status'), {childList:true,subtree:true,characterData:true});
+      renderFocus(); renderFocus();
+      await Promise.resolve();
+      observer.disconnect();
+      return mutations;
+    });
+    assert.equal(unchangedStatusMutations, 0, 'unchanged timer status does not repeatedly announce through the live region');
+    assert.equal(await page.locator('.home-focus-card .focus-ring').count(), 0);
+    assert.ok(await page.locator('#focus-timeline').isVisible());
+    await page.locator('#focus-start').focus();
+    await page.keyboard.press('Enter');
+    assert.equal((await state()).status, 'running');
+    assert.equal((await state()).label, '暂停专注');
+    await page.waitForFunction(() => focusTimer.remaining() < 1500);
+    const movingTick = await page.locator('#focus-timeline .focus-tick[data-seconds="300"]').getAttribute('style');
+    await page.waitForTimeout(160);
+    assert.notEqual(await page.locator('#focus-timeline .focus-tick[data-seconds="300"]').getAttribute('style'), movingTick, 'ticks move between clock seconds');
+    await page.keyboard.press('Space');
+    const paused = await state();
+    assert.equal(paused.status, 'paused');
+    assert.equal(paused.frame, 0);
+    const frozenTick = await page.locator('#focus-timeline .focus-tick[data-seconds="300"]').getAttribute('style');
+    await page.waitForTimeout(180);
+    assert.equal(await page.locator('#focus-timeline .focus-tick[data-seconds="300"]').getAttribute('style'), frozenTick);
+    await page.reload();
+    await page.waitForSelector('.home-portrait');
+    assert.equal((await state()).status, 'paused');
+    assert.equal((await state()).remaining, paused.remaining);
+    await page.locator('#focus-start').click();
+    await page.waitForFunction(() => homeFocusTimeline.frame !== 0);
+    await page.locator('.nav-item[data-view=settings]').click();
+    await page.waitForFunction(() => homeFocusTimeline.frame === 0);
+    await home();
+    await page.waitForFunction(() => homeFocusTimeline.frame !== 0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => homeFocusTimeline.frame === 0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForFunction(() => homeFocusTimeline.frame !== 0);
+    await page.locator('#focus-start').click();
+    const elapsed = 1500 - (await state()).remaining;
+    await page.locator('#focus-end').click();
+    await page.locator('#focus-end-dialog button[value=cancel]').click();
+    assert.equal((await state()).status, 'paused');
+    await page.locator('#focus-end').click();
+    await page.locator('#focus-end-handle').press('End');
+    await page.locator('#focus-end-handle').press('Enter');
+    await page.waitForFunction(() => focusTimer.status === 'ready');
+    assert.equal((await state()).status, 'ready');
+    assert.equal((await state()).total, elapsed);
+    await page.evaluate(() => {
+      focusTimer = new FocusTimer(60, { duration: 60, seconds: 1, status: 'running', deadline: Date.now() + 80 });
+      saveFocus(); renderFocus();
+    });
+    await page.waitForFunction(() => focusTimer.status === 'finished');
+    assert.equal((await state()).total, elapsed + 60);
+    await page.evaluate(() => { renderFocus(); renderFocus(); });
+    assert.equal((await state()).total, elapsed + 60, 'completion only credited once');
+    await page.reload();
+    await page.waitForSelector('.home-portrait');
+    assert.equal((await state()).status, 'finished');
+    assert.equal((await state()).total, elapsed + 60);
+    await page.locator('#focus-start').click();
+    assert.equal((await state()).status, 'running');
+    await page.locator('#focus-start').click();
+    await page.locator('#focus-settings').click();
+    assert.ok(await page.locator('#focus-view').isVisible());
+    assert.equal(await page.locator('#focus-page-start').getAttribute('aria-label'), '继续专注');
+    await page.locator('#focus-page-start').click();
+    assert.equal(await page.locator('#focus-page-status').textContent(), '专注中');
+    await page.locator('#focus-page-end').click();
+    await page.locator('#focus-end-handle').press('End');
+    await page.locator('#focus-end-handle').press('Enter');
+    await page.waitForFunction(() => focusTimer.status === 'ready');
+    await page.locator('#focus-duration-presets [data-minutes="30"]').click();
+    await page.locator('#focus-goal').click();
+    await page.locator('#focus-goal-menu [data-hours="4"]').click();
+    await page.locator('#focus-back').click();
+    assert.equal((await state()).clock, '30:00');
+    assert.equal(await page.locator('#home-focus-goal').textContent(), '4');
+    assert.equal(await page.locator('#focus-timeline .focus-tick[data-seconds="0"] .focus-tick-label').textContent(), '00');
+    await page.evaluate(() => { focusTimer = new FocusTimer(60); renderFocus(); });
+    assert.equal(await page.locator('#focus-timeline .focus-tick[data-seconds="0"] .focus-tick-label').textContent(), '0:00');
+    assert.equal(await page.locator('#focus-timeline .focus-tick[data-seconds="30"] .focus-tick-label').textContent(), '0:30');
+    await page.evaluate(() => {
+      localStorage.setItem('desktop-lappland:home-operator', 'clementia');
+      localStorage.setItem('desktop-lappland:home-quick-choices', JSON.stringify({slots:['shu','ulpianus','angelina','clementia'],activeSlot:3}));
+    });
+    await page.reload();
+    await page.waitForSelector('.home-portrait');
+    await page.evaluate(() => {
+      const now = Date.now();
+      Date.now = () => now;
+      focusTimer = new FocusTimer(1500, { duration: 1500, seconds: 1044, status: 'running', deadline: now + 1044000 });
+      focusTotals = { [formatDateValue(new Date())]: 1800 };
+      focusGoal = 3;
+      renderFocus();
+    });
+    for (const [width, height] of [[1020,708], [1280,820], [1487,1018]]) {
+      await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(...size), [width,height]);
+      for (const theme of ['dark','light']) {
+        await page.locator(`.theme-control [data-theme-choice=${theme}]`).click();
+        await page.waitForTimeout(180);
+        const bounds = await page.evaluate(() => {
+          const rect = selector => {
+            const r = document.querySelector(selector).getBoundingClientRect();
+            return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
+          };
+          return {card:rect('.home-focus-card'),quick:rect('.home-bottom>.wb-panel:first-child'),button:rect('#focus-start'),daily:rect('.focus-daily'),pet:rect('#home-show-pet'),overflow:document.documentElement.scrollWidth>innerWidth};
+        });
+        assert.equal(bounds.overflow, false);
+        assert.ok(bounds.button.right + 8 < bounds.daily.left, `${width}/${theme}: controls and daily summary fit`);
+        assert.ok(bounds.card.bottom <= bounds.pet.top, `${width}/${theme}: local and global controls separated`);
+        assert.ok(bounds.button.left < bounds.card.left + bounds.card.width / 2);
+        assert.ok(Math.abs(bounds.quick.height-bounds.card.height)<1, 'home card heights align');
+        assert.equal((await state()).clock, '17:24');
+        await page.evaluate(() => getSelection()?.removeAllRanges());
+        await page.screenshot({path:path.join(output,`home-${width}-${theme}.png`)});
+        await page.locator('.home-focus-card').screenshot({path:path.join(output,`card-${width}-${theme}.png`)});
+        if (width===1280) fs.writeFileSync(path.join(output,`bounds-${theme}.json`),JSON.stringify(bounds,null,2));
+      }
+    }
+    assert.deepEqual(errors, []);
+    await app.close();
+    app = null;
+    // Electron's real Page Visibility behavior is masked while Playwright is attached.
+    const nativeProfile = path.join(profile, 'native');
+    fs.mkdirSync(nativeProfile);
+    console.log(execFileSync(require('electron'), [path.join(__dirname, 'check-focus-visibility.cjs'), nativeProfile], {encoding:'utf8',timeout:20000}).trim());
+    console.log('PASS: keyboard start/pause/resume, frozen pause, reload, view/visibility/reduced-motion suspension, early-end dialog, once-only completion, details-page controls, duration/goal changes, and 3 sizes × 2 themes.');
+  } finally {
+    if (app) await app.close();
+    fs.rmSync(profile, { recursive:true, force:true });
+  }
+})().catch(error => { console.error(error); process.exitCode=1; });

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lappy Reminder</title>
+    <link rel="stylesheet" href="../appearance.css">
+    <link rel="stylesheet" href="./reminder.css">
+  </head>
+  <body>
+    <section id="reminder-bubble" role="status">
+      <strong id="bubble-content"></strong>
+      <p id="bubble-note" hidden></p>
+      <time id="bubble-time"><span id="bubble-date"></span><span id="bubble-clock"></span></time>
+      <div class="bubble-actions"><button id="bubble-open">查看提醒</button><button id="bubble-close">关闭</button></div>
+    </section>
+    <script src="./reminder.js"></script>
+    <script src="../appearance.js"></script>
+  </body>
+</html>

@@ -1,0 +1,61 @@
+/* The image fills the page behind the UI; only the focal subject is constrained
+   to the open space between controls. Coordinates refer to the source artwork. */
+(function (root) {
+  const fallback = {
+    focus: [0.3, 0.15, 0.7, 0.65],
+    home: { scale: 1, x: 0.5, y: 0.5 },
+    detail: { scale: 1, x: 0.5, y: 0.5 }
+  };
+
+  function composeArtwork(width, height, gap, focus, placement) {
+    const [left, top, right, bottom] = focus;
+    const size = Math.min(
+      Math.max(width, height) * placement.scale,
+      gap.width / (right - left),
+      gap.height / (bottom - top)
+    );
+    return {
+      size,
+      left: gap.x + (gap.width - (right - left) * size) * placement.x - left * size,
+      top: gap.y + (gap.height - (bottom - top) * size) * placement.y - top * size
+    };
+  }
+
+  function renderArtwork(element, operator) {
+    if (!element.layoutArtwork) {
+      const image = document.createElement('img');
+      image.alt = '';
+      element.append(image);
+      const home = element.classList.contains('home-art');
+      const view = element.closest('.view');
+      const heading = view.querySelector(home ? '.home-heading' : '.detail-heading');
+      const lowerPanel = view.querySelector(home ? '.home-bottom' : '.action-panel');
+      const rightPanel = home ? view.querySelector('.today-panel') : null;
+      const scroll = home ? null : view.querySelector('.detail-scroll');
+      element.layoutArtwork = () => {
+        const canvas = element.getBoundingClientRect();
+        if (!canvas.width || !canvas.height) return;
+        const headingRect = heading.getBoundingClientRect();
+        const right = rightPanel ? rightPanel.getBoundingClientRect().left - 14 : view.getBoundingClientRect().right - 26;
+        const left = headingRect.right + 14;
+        const top = view.getBoundingClientRect().top + 4;
+        const bottom = lowerPanel.getBoundingClientRect().top + (scroll?.scrollTop || 0) - 14;
+        const gap = { x: left - canvas.left, y: top - canvas.top, width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
+        const composition = element.artworkComposition;
+        const placement = composition[home ? 'home' : 'detail'];
+        const frame = composeArtwork(canvas.width, canvas.height, gap, composition.focus, placement);
+        Object.assign(image.style, { width: `${frame.size}px`, height: `${frame.size}px`, left: `${frame.left}px`, top: `${frame.top}px` });
+      };
+      const observer = new ResizeObserver(element.layoutArtwork);
+      for (const target of [element, heading, lowerPanel, rightPanel, scroll].filter(Boolean)) observer.observe(target);
+    }
+    element.artworkComposition = operator.artworkMissing
+      ? { ...fallback, focus: [0, 0, 1, 1] }
+      : operator.artworkComposition || fallback;
+    element.querySelector('img').src = operator.artworkSrc;
+    element.classList.toggle('artwork-missing', operator.artworkMissing);
+    element.layoutArtwork();
+  }
+  if (typeof module !== 'undefined') module.exports = { composeArtwork };
+  else root.ArtworkLayout = { renderArtwork };
+})(typeof window === 'undefined' ? globalThis : window);

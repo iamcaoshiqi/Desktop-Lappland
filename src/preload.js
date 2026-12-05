@@ -17,6 +17,16 @@ contextBridge.exposeInMainWorld("desktopPet", {
   getOperators: () => ipcRenderer.invoke("operators:get"),
   showPet: (selection) => ipcRenderer.invoke("pet:show", selection),
   showReminder: (reminder) => ipcRenderer.invoke("reminder:show", reminder),
+  getReminders: (legacy) => ipcRenderer.invoke("reminders:get", legacy),
+  saveReminders: (reminders) => ipcRenderer.invoke("reminders:save", reminders),
+  onRemindersChanged: (callback) => {
+    const listener = (_event, reminders) => callback(reminders);
+    ipcRenderer.on("reminders:changed", listener);
+    return () => ipcRenderer.removeListener("reminders:changed", listener);
+  },
+  resizeReminderBubble: (size) => ipcRenderer.invoke("reminder:resize", size),
+  closeReminderBubble: () => ipcRenderer.send("reminder:close"),
+  reportPetBounds: (bounds) => ipcRenderer.send("pet:body-bounds", bounds),
   setPetSelection: (selection) => ipcRenderer.send("pet:set-selection", selection),
   setPetAlwaysOnTop: (enabled) => ipcRenderer.send("pet:set-always-on-top", enabled),
   setPetMouseIgnored: (ignored) => ipcRenderer.send("pet:set-ignore-mouse-events", ignored),

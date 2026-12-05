@@ -1,5 +1,4 @@
 const petVideo = document.querySelector("#pet-video");
-const reminderBubble = document.querySelector("#reminder-bubble");
 const params = new URLSearchParams(window.location.search);
 
 let operators = [];
@@ -9,7 +8,6 @@ let isDragging = false;
 let dragStartPoint = null;
 let dragPetBodyBounds = null;
 let dragMoved = false;
-let reminderTimer = null;
 let mouseIgnored = false;
 const hitCanvas = document.createElement("canvas");
 const hitContext = hitCanvas.getContext("2d");
@@ -204,16 +202,7 @@ window.desktopPet.onPetSelection((selection) => {
   }
 });
 
-window.desktopPet.onReminder((reminder) => {
-  document.querySelector("#bubble-content").textContent = reminder.content;
-  document.querySelector("#bubble-time").textContent = `${reminder.time || "现在"} · 今日提醒`;
-  reminderBubble.hidden = false;
-  setMouseIgnored(false);
-  clearTimeout(reminderTimer);
-  reminderTimer = setTimeout(() => {
-    reminderBubble.hidden = true;
-  }, 10000);
-});
+petVideo.addEventListener('loadeddata', () => window.desktopPet.reportPetBounds(getPetBodyBounds()));
 
 window.addEventListener("contextmenu", async (event) => {
   event.preventDefault();
@@ -253,10 +242,6 @@ window.addEventListener("mousemove", (event) => {
       dragPetBodyBounds = null;
       dragMoved = false;
     }
-    if (!reminderBubble.hidden) {
-      setMouseIgnored(false);
-      return;
-    }
     setMouseIgnored(!isOpaquePetPixel(event));
     return;
   }
@@ -290,6 +275,3 @@ window.addEventListener("mouseup", (event) => {
 window.addEventListener("mouseleave", () => {
   setMouseIgnored(true);
 });
-
-document.querySelector('#bubble-open').addEventListener('click', () => { window.desktopPet.openReminders(); reminderBubble.hidden = true; });
-document.querySelector('#bubble-close').addEventListener('click', () => { reminderBubble.hidden = true; clearTimeout(reminderTimer); });

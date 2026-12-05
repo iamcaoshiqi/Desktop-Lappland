@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lappy · 提醒模块设计草图</title>
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M9 20h6"/></symbol>
+    <symbol id="users" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3"/><circle cx="12" cy="10" r="2.5"/><path d="M8 18c0-5 8-5 8 0"/></symbol>
+    <symbol id="settings" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></symbol>
+  </defs></svg>
+  <header class="review-header">
+    <div><p class="eyebrow">LAPPY / DESIGN REVIEW</p><h1>提醒，先看要做什么。</h1></div>
+    <span class="review-status">设计草图 · 等待确认</span>
+  </header>
+  <nav class="review-nav" aria-label="草图页面">
+    <button class="selected" data-page="compare" aria-pressed="true">方向对比</button>
+    <button data-page="feedback" aria-pressed="false">删除与反馈</button>
+    <button data-page="context" aria-pressed="false">首页位置</button>
+    <span>仅展示布局和状态，尚未接入提醒操作</span>
+  </nav>
+  <main>
+    <section id="compare" class="review-page">
+      <div class="comparison">
+        <article class="direction direction-a">
+          <header class="direction-heading"><div><span class="direction-letter">A</span><h2>柔和卡片</h2><span class="recommend">推荐</span></div><p>一条一张卡，留白更舒展。</p></header>
+          <div class="design-surface">
+            <div class="section-caption"><h3>提醒列表</h3><span>标题 → 详情 → 到期时间</span></div>
+            <div class="reminder-list cards" data-list="a"></div>
+          </div>
+          <div class="home-study">
+            <div class="section-caption"><h3>首页 · 今日提醒</h3><span>建议宽度 360px</span></div>
+            <div class="today-panel home-a" data-home="a"></div>
+          </div>
+          <p class="direction-note">沿用现有卡片结构，阅读层次更明确。</p>
+        </article>
+        <article class="direction direction-b">
+          <header class="direction-heading"><div><span class="direction-letter">B</span><h2>轻量清单</h2></div><p>合为一张清单，更紧凑、安静。</p></header>
+          <div class="design-surface">
+            <div class="section-caption"><h3>提醒列表</h3><span>标题 → 详情 → 到期时间</span></div>
+            <div class="reminder-list lines" data-list="b"></div>
+          </div>
+          <div class="home-study">
+            <div class="section-caption"><h3>首页 · 今日提醒</h3><span>建议宽度 360px</span></div>
+            <div class="today-panel home-b" data-home="b"></div>
+          </div>
+          <p class="direction-note">接近参考清单，减少层层叠放的卡片。</p>
+        </article>
+      </div>
+      <p class="page-footnote">两案均保留炭灰底色与绿色完成状态。首页展示勾选前 / 后的静态样式；也可选 A 的列表搭配 B 的首页。</p>
+    </section>
+
+    <section id="feedback" class="review-page" hidden>
+      <header class="section-intro"><h2>相同的操作，统一的反馈。</h2><p>A / B 共用。弹窗更宽，提示更轻。</p></header>
+      <div class="feedback-grid">
+        <article class="modal-study">
+          <div class="study-label"><h3>删除确认</h3><span>固定宽度 520px · 高度随长标题适应</span></div>
+          <div class="modal-stage">
+            <div class="background-ui" aria-hidden="true"><h4>提醒列表</h4><div>领取每日任务奖励<small>今天 21:30</small></div><div>整理本周的素材文件<small>今天 22:00</small></div><div>睡前阅读<small>今天 22:30</small></div></div>
+            <div class="modal-scrim"></div>
+            <div class="delete-dialog" role="img" aria-label="删除确认弹窗草图：删除这条提醒？领取每日任务奖励将被删除。取消，删除。">
+              <h3>删除这条提醒？</h3>
+              <p>“领取每日任务奖励”将被删除。</p>
+              <div class="dialog-actions"><span class="cancel">取消</span><span class="delete">删除</span></div>
+            </div>
+          </div>
+          <p class="study-note">无描边磨砂玻璃 · 全部文字居中 · 红色实心删除按钮</p>
+        </article>
+        <article class="toast-study">
+          <div class="study-label"><h3>删除成功</h3><span>156 × 44px</span></div>
+          <div class="toast-stage"><div class="toast-background" aria-hidden="true"><div></div><div></div><div></div></div><div class="toast">提醒已删除</div></div>
+          <p class="study-note">2 秒后自动消失<br>底部居中 · 无描边 · 不遮挡操作</p>
+        </article>
+      </div>
+      <div class="motion-study">
+        <header><h3>首页完成状态</h3><p>拟采用轻量反馈；这里展示三个关键画面。</p></header>
+        <div class="state-sequence">
+          <div class="state-frame"><span class="state-label">点击前</span><div class="state-row"><span class="box"></span><span>领取每日任务奖励<small>今天 21:30</small></span></div></div>
+          <span class="sequence-arrow" aria-hidden="true">→</span>
+          <div class="state-frame"><span class="state-label">选框填充 · 对勾出现</span><div class="state-row"><span class="box checked"><svg><use href="#check"/></svg></span><span>领取每日任务奖励<small>今天 21:30</small></span></div></div>
+          <span class="sequence-arrow" aria-hidden="true">→</span>
+          <div class="state-frame"><span class="state-label">完成 · 标题划线</span><div class="state-row complete"><span class="box checked"><svg><use href="#check"/></svg></span><span><s>领取每日任务奖励</s><small>今天 21:30</small></span></div></div>
+        </div>
+        <p class="study-note motion-note">建议 160–220ms 完成反馈，当前页面中保留已完成行，避免列表突然跳动。再次点击可恢复。</p>
+      </div>
+    </section>
+
+    <section id="context" class="review-page" hidden>
+      <header class="section-intro context-intro"><div><h2>在首页，一眼看清，顺手完成。</h2><p>仅示意提醒模块的位置与宽度，其余首页区域沿用现有布局。</p></div><div class="context-switch" aria-label="首页方向"><button class="selected" data-context="a" aria-pressed="true">A 卡片</button><button data-context="b" aria-pressed="false">B 清单</button></div></header>
+      <div class="app-window">
+        <div class="window-bar"><i></i><i></i><i></i><span>Lappy</span></div>
+        <aside class="app-sidebar"><div class="side-logo">Lappy</div><div class="nav-entry active"><svg><use href="#home"/></svg>首页</div><div class="nav-entry"><svg><use href="#users"/></svg>干员</div><div class="nav-entry"><svg><use href="#bell"/></svg>提醒</div><div class="nav-entry settings"><svg><use href="#settings"/></svg>设置</div></aside>
+        <div class="app-content">
+          <div class="app-theme"><span>跟随系统</span><span>临光</span><span class="active">夜半</span></div>
+          <img class="operator-art" src="../../../资源/UI/立绘/lappland.png" alt="" aria-hidden="true">
+          <div class="home-greeting"><h3>晚上好，<br>博士。</h3><h4>拉普兰德</h4><p>Lappland</p><span class="detail-button">查看详情</span></div>
+          <div class="context-today"><div class="today-panel home-a" data-home="context"></div><p>360px · 标题与时间分行</p></div>
+          <div class="home-bottom"><div><h4>快速选择</h4><div class="portrait-row"><img src="../../../资源/UI/头像/lappland.png" alt="拉普兰德"><img src="../../../资源/UI/头像/amiya.png" alt="阿米娅"><img src="../../../资源/UI/头像/shu.png" alt="黍"></div></div><div><h4>专注时间</h4><strong>25:00</strong><span>开始专注</span></div></div>
+        </div>
+      </div>
+      <p class="page-footnote">默认宽度建议 360px；小窗口随可用空间收缩，标题可换行，选框保持独立的点击范围。</p>
+    </section>
+  </main>
+  <script>
+    // This file is a disposable design board. It never reads or writes app data.
+    const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
+    const checkbox = done => `<span class="box${done ? ' checked' : ''}" aria-hidden="true">${done ? icon('check') : ''}</span>`;
+    const items = [
+      { title: '领取每日任务奖励', note: '把今天的奖励收好，再继续冒险。', time: '21:30', date: '2026/12/03', repeat: '每天', done: false },
+      { title: '整理本周的素材文件', note: '检查透明背景，归档到对应干员目录。', time: '22:00', date: '2026/12/03', repeat: '单次', done: false },
+      { title: 'just test', note: '1111', time: '21:27', date: '2026/12/03', repeat: '单次', done: true }
+    ];
+    for (const list of document.querySelectorAll('[data-list]')) {
+      list.innerHTML = items.map(item => `<div class="reminder-row${item.done ? ' complete' : ''}">
+        <div class="list-check">${checkbox(item.done)}</div>
+        <div class="reminder-copy"><strong>${item.title}</strong><p>${item.note}</p><div class="reminder-meta"><time>${icon('clock')}${item.time}<span>${item.date}</span></time><span class="repeat">${item.repeat}</span>${item.done ? '<span class="completed-label">已完成</span>' : ''}</div></div>
+        <div class="row-actions" aria-hidden="true"><span>${icon('edit')}</span><span>${icon('trash')}</span></div>
+      </div>`).join('');
+    }
+    const homeMarkup = () => `<header><h3>今日提醒</h3></header><div class="today-items">
+      <div class="today-row">${checkbox(false)}<div><strong>领取每日任务奖励</strong><time>今天 21:30<span>每天</span></time></div></div>
+      <div class="today-row complete">${checkbox(true)}<div><strong>整理本周的素材文件</strong><time>今天 22:00</time></div></div>
+    </div><div class="view-all">查看全部提醒 ${icon('arrow')}</div>`;
+    for (const home of document.querySelectorAll('[data-home]')) home.innerHTML = homeMarkup();
+    const pages = ['compare', 'feedback', 'context'];
+    const showPage = name => {
+      const selected = pages.includes(name) ? name : 'compare';
+      for (const page of document.querySelectorAll('.review-page')) page.hidden = page.id !== selected;
+      for (const button of document.querySelectorAll('[data-page]')) { const active = button.dataset.page === selected; button.classList.toggle('selected', active); button.setAttribute('aria-pressed', String(active)); }
+      window.scrollTo(0, 0);
+    };
+    for (const button of document.querySelectorAll('[data-page]')) button.addEventListener('click', () => { location.hash = button.dataset.page; });
+    window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
+    showPage(location.hash.slice(1));
+    for (const button of document.querySelectorAll('[data-context]')) button.addEventListener('click', () => {
+      document.querySelector('[data-home="context"]').className = `today-panel home-${button.dataset.context}`;
+      for (const choice of document.querySelectorAll('[data-context]')) { const active = choice === button; choice.classList.toggle('selected', active); choice.setAttribute('aria-pressed', String(active)); }
+    });
+  </script>
+</body>
+</html>

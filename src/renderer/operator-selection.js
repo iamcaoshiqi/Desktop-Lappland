@@ -10,20 +10,22 @@
     return catalog.find(operator => operator.id === id)
       || catalog.find(operator => operator.id === 'lappland') || catalog[0];
   }
-  function getHomeQuickChoices(catalog, selectedId) {
-    const preferred = ['lappland', 'splappland', 'wisadel', 'shu'];
-    const choices = preferred.map(id => catalog.find(operator => operator.id === id)).filter(Boolean);
-    for (const operator of catalog) {
-      if (choices.length >= 4) break;
-      if (!choices.includes(operator) && !operator.avatarSubtitle) choices.push(operator);
-    }
-    const selected = catalog.find(operator => operator.id === selectedId);
-    if (selected && !choices.includes(selected)) {
-      if (choices.length === 4) choices[3] = selected;
-      else choices.push(selected);
-    }
-    return choices;
+  function getHomeQuickChoices(catalog) {
+    return catalog.slice(0, 4);
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = { resolveHomeOperator, getHomeQuickChoices };
-  else { root.resolveHomeOperator = resolveHomeOperator; root.getHomeQuickChoices = getHomeQuickChoices; }
+  function updateHomeQuickChoices(catalog, selectedId, saved) {
+    const validIds = new Set(catalog.map(operator => operator.id));
+    const savedSlots = Array.isArray(saved?.slots) ? saved.slots : [];
+    const slots = getHomeQuickChoices(catalog).map((_, index) => validIds.has(savedSlots[index]) ? savedSlots[index] : null);
+    for (let index = 0; index < slots.length; index++) {
+      if (slots[index] === null) slots[index] = catalog.find(operator => !slots.includes(operator.id)).id;
+    }
+    // Older saves tracked recency; infer their active slot without moving any entries.
+    const activeSlot = Number.isInteger(saved?.activeSlot) && saved.activeSlot >= 0 && saved.activeSlot < slots.length
+      ? saved.activeSlot : Math.max(0, slots.indexOf(selectedId));
+    if (validIds.has(selectedId)) slots[activeSlot] = selectedId;
+    return { slots, activeSlot };
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { resolveHomeOperator, getHomeQuickChoices, updateHomeQuickChoices };
+  else { root.resolveHomeOperator = resolveHomeOperator; root.getHomeQuickChoices = getHomeQuickChoices; root.updateHomeQuickChoices = updateHomeQuickChoices; }
 })(typeof window === 'undefined' ? globalThis : window);

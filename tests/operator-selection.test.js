@@ -7,18 +7,21 @@ const { createOperatorCatalog } = require('../src/operator-catalog');
 const { resolveHomeOperator } = require('../src/renderer/operator-selection');
 const root = path.resolve(__dirname, '..');
 const catalog = createOperatorCatalog(root);
-test('retains catalog identities and shared playback while displaying matching artwork', () => {
+test('retains catalog identities and maps available playback and artwork', () => {
   assert.equal(catalog.length, 21);
   assert.equal(new Set(catalog.map(op => op.id)).size, 21);
   for (const op of catalog) {
-    assert.equal(op.resourceOperatorId, 'lappland');
+    assert.equal(op.resourceOperatorId, op.id);
+    assert.equal(op.artworkMissing, false);
+    assert.equal(op.resourceNotice, '');
     assert.equal(op.actions.length, 4);
     for (const src of [op.artworkSrc, op.portraitSrc, op.largeSrc, op.bannerSrc, ...op.actions.flatMap(a => [a.src,a.previewSrc])]) {
       assert.ok(fs.statSync(fileURLToPath(src)).size > 0, src);
     }
     for (const action of op.actions) {
-      assert.equal(path.basename(path.dirname(fileURLToPath(action.src))), 'Lappland');
-      assert.ok(path.basename(fileURLToPath(action.src)).startsWith('拉普兰德-默认-基建-'));
+      assert.equal(path.basename(path.dirname(fileURLToPath(action.src))).toLowerCase(), op.id);
+      assert.ok(path.basename(fileURLToPath(action.src)).startsWith(`${op.name}-${op.skin === 'default' ? '默认' : op.skin}-基建-`));
+      assert.equal(fileURLToPath(action.previewSrc), path.join(root, '资源', 'UI', '动作', op.id, `${action.id}.png`));
     }
     assert.equal(op.actions.find(a => a.id === 'interact').playback, '1.00S');
   }
@@ -34,25 +37,87 @@ test('migrates previous lpld saved identities to their Notion IDs', () => {
   }
 });
 
-test('matching local portraits never impersonate a missing operator', () => {
+test('all portraits and illustrations use the selected identity including skins', () => {
   const shu = catalog.find(op => op.id === 'shu');
-  assert.ok(decodeURI(shu.portraitSrc).endsWith('/头像-黍.png'));
-  assert.ok(decodeURI(shu.artworkSrc).endsWith('/详情-黍.png'));
+  assert.ok(decodeURI(shu.portraitSrc).endsWith('/头像/shu.png'));
+  assert.ok(decodeURI(shu.artworkSrc).endsWith('/立绘/shu.png'));
   assert.notEqual(shu.portraitSrc, catalog[0].portraitSrc);
-  const missing = catalog.find(op => op.id === 'amiya');
-  assert.ok(missing.artworkMissing);
-  assert.ok(missing.portraitSrc.endsWith('/operator-placeholder.svg'));
-  assert.ok(missing.artworkSrc.endsWith('/operator-placeholder.svg'));
-  assert.equal(catalog[0].resourceNotice, '');
-  assert.ok(shu.resourceNotice.includes('拉普兰德'));
-  assert.ok(missing.resourceNotice.includes('拉普兰德'));
+  for (const op of catalog) {
+    assert.equal(fileURLToPath(op.portraitSrc), path.join(root, '资源', 'UI', '头像', `${op.id}.png`));
+    for (const field of ['artworkSrc', 'largeSrc', 'bannerSrc']) {
+      assert.equal(fileURLToPath(op[field]), path.join(root, '资源', 'UI', '立绘', `${op.id}.png`));
+    }
+  }
 });
 
-test('home quick choices keep four distinct operators and include the saved selection', () => {
+test('home quick choices start with the first four catalog entries, including skins', () => {
   const { getHomeQuickChoices } = require('../src/renderer/operator-selection');
-  assert.deepEqual(getHomeQuickChoices(catalog,'lappland').map(op=>op.id), ['lappland','splappland','wisadel','shu']);
-  assert.deepEqual(getHomeQuickChoices(catalog,'ulpianus').map(op=>op.id), ['lappland','splappland','wisadel','ulpianus']);
-  assert.deepEqual(getHomeQuickChoices([], 'shu'), []);
-  const small = catalog.slice(0,2);
-  assert.equal(new Set(getHomeQuickChoices(small,'lappland_skin_ezdy').map(op=>op.id)).size,2);
+  assert.deepEqual(getHomeQuickChoices(catalog).map(op => op.id), ['lappland','lappland_skin_ezdy','splappland','splappland_skin_wxdqb']);
+  const reordered = [catalog[5], catalog[1], catalog[8], catalog[2], catalog[0]];
+  assert.deepEqual(getHomeQuickChoices(reordered), reordered.slice(0, 4));
+  assert.deepEqual(getHomeQuickChoices([]), []);
+  assert.deepEqual(getHomeQuickChoices(catalog.slice(0, 2)), catalog.slice(0, 2));
+});
+
+test('each quick slot replaces its own operator and retains the other three positions', () => {
+  const { updateHomeQuickChoices } = require('../src/renderer/operator-selection');
+  const defaults = ['lappland','lappland_skin_ezdy','splappland','splappland_skin_wxdqb'];
+  assert.deepEqual(updateHomeQuickChoices(catalog).slots, defaults);
+  for (let index = 0; index < 4; index++) {
+    let state = updateHomeQuickChoices(catalog, defaults[index], { slots: defaults, activeSlot: index });
+    assert.deepEqual(state.slots, defaults, 'clicking a quick choice must preserve all positions');
+    for (const id of ['ulpianus', 'angelina']) {
+      const expected = defaults.slice();
+      expected[index] = id;
+      state = updateHomeQuickChoices(catalog, id, state);
+      assert.deepEqual(state.slots, expected, `only slot ${index + 1} changes`);
+      assert.equal(state.activeSlot, index);
+      state = updateHomeQuickChoices(catalog, id, JSON.parse(JSON.stringify(state)));
+      assert.deepEqual(state.slots, expected, 'reload preserves the chosen positions');
+      assert.equal(state.activeSlot, index);
+    }
+  }
+});
+
+test('choosing an operator already in another slot only changes the active slot', () => {
+  const { updateHomeQuickChoices } = require('../src/renderer/operator-selection');
+  let state = { slots: ['lappland','shu','wisadel','ulpianus'], activeSlot: 1 };
+  state = updateHomeQuickChoices(catalog, 'wisadel', state);
+  assert.deepEqual(state.slots, ['lappland','wisadel','wisadel','ulpianus']);
+  assert.equal(state.activeSlot, 1);
+  state = updateHomeQuickChoices(catalog, 'wisadel', JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(state.slots, ['lappland','wisadel','wisadel','ulpianus']);
+  assert.equal(state.activeSlot, 1);
+  state = updateHomeQuickChoices(catalog, 'wisadel', { ...state, activeSlot: 2 });
+  state = updateHomeQuickChoices(catalog, 'angelina', state);
+  assert.deepEqual(state.slots, ['lappland','wisadel','angelina','ulpianus']);
+  assert.equal(state.activeSlot, 2);
+});
+
+test('existing quick-choice history retains positions and restores the selected slot', () => {
+  const { updateHomeQuickChoices } = require('../src/renderer/operator-selection');
+  const slots = ['lappland','splappland','wisadel','shu'];
+  for (let index = 0; index < 4; index++) {
+    const state = updateHomeQuickChoices(catalog, slots[index], { slots, recent: slots.slice().reverse() });
+    assert.deepEqual(state.slots, slots);
+    assert.equal(state.activeSlot, index);
+  }
+  assert.deepEqual(updateHomeQuickChoices(catalog, 'ulpianus').slots, ['ulpianus','lappland_skin_ezdy','splappland','splappland_skin_wxdqb']);
+  const state = { slots, activeSlot: 2 };
+  assert.deepEqual(updateHomeQuickChoices(catalog, undefined, state), state);
+});
+
+test('quick slots recover from invalid saved data and small catalogs', () => {
+  const { updateHomeQuickChoices } = require('../src/renderer/operator-selection');
+  const defaults = ['lappland','lappland_skin_ezdy','splappland','splappland_skin_wxdqb'];
+  for (const saved of [null, {}, { slots: 'invalid', activeSlot: 99 }]) {
+    assert.deepEqual(updateHomeQuickChoices(catalog, undefined, saved).slots, defaults);
+  }
+  for (const activeSlot of [-1, 99, '2']) {
+    const state = updateHomeQuickChoices(catalog, 'shu', { slots: ['missing','shu',null,'splappland'], activeSlot });
+    assert.deepEqual(state.slots, ['lappland','shu','lappland_skin_ezdy','splappland']);
+    assert.equal(state.activeSlot, 1);
+  }
+  assert.deepEqual(updateHomeQuickChoices([], 'shu').slots, []);
+  assert.deepEqual(updateHomeQuickChoices(catalog.slice(0,2)).slots, ['lappland','lappland_skin_ezdy']);
 });
